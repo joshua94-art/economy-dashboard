@@ -51,7 +51,6 @@ def build_prompt(d: dict) -> str:
     com = d.get("commodities", {})
     fg  = d.get("fear_greed", {})
     vix = d.get("vix", {})
-    pf  = d.get("portfolio", [])
 
     lines = [
         f"기준 시각: {d.get('updated_at', 'N/A')}",
@@ -78,16 +77,6 @@ def build_prompt(d: dict) -> str:
         f"- VIX: {vix.get('value', 'N/A')}",
         f"- 공포탐욕 지수: {fg.get('value', 'N/A')} ({fg.get('label', 'N/A')})",
     ]
-
-    holdings = [s for s in pf if s.get("shares", 0) > 0 and s.get("price")]
-    if holdings:
-        lines += ["", "## 포트폴리오"]
-        for s in holdings:
-            pl_str = (
-                f" | 평가손익: {'+' if s['pl'] >= 0 else ''}{s['pl']:,.0f}원 ({pct(s['pl_pct'])})"
-                if s.get("avg_price", 0) > 0 else ""
-            )
-            lines.append(f"- {s['name']}: {s['price']:,.0f}원 ({pct(s['change_pct'])}){pl_str}")
 
     return "\n".join(lines)
 

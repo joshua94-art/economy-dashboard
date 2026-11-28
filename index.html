@@ -137,24 +137,6 @@
     .vix-guide { margin-top: 12px; }
     .vix-guide div { font-size: 0.7rem; color: var(--text-sub); line-height: 1.7; }
 
-    /* ── 포트폴리오 ── */
-    .portfolio-wrap { margin-bottom: 20px; overflow: hidden; border-radius: 8px; border: 1px solid var(--border); }
-    .portfolio-table { width: 100%; border-collapse: collapse; }
-    .portfolio-table th {
-      text-align: right; font-size: 0.7rem; color: var(--text-sub); font-weight: 500;
-      padding: 9px 13px; border-bottom: 1px solid var(--border); background: var(--bg-card);
-    }
-    .portfolio-table th:first-child { text-align: left; }
-    .portfolio-table td {
-      text-align: right; padding: 9px 13px;
-      font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
-      border-bottom: 1px solid var(--border); background: var(--bg-card);
-    }
-    .portfolio-table td:first-child { text-align: left; font-family: 'Noto Sans KR', sans-serif; }
-    .portfolio-table tr:last-child td { border-bottom: none; }
-    .portfolio-table tr:hover td { background: var(--bg-card-hover); }
-    .stock-name { font-weight: 500; font-size: 0.83rem; }
-    .stock-ticker { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--text-sub); margin-top: 2px; }
     .na { color: var(--text-sub); font-family: 'Noto Sans KR', sans-serif; }
 
     /* ── 섹션 코멘트 ── */
@@ -699,23 +681,6 @@
     </div>
   </div>
 
-  <!-- 포트폴리오 -->
-  <div class="section-title">💼 내 포트폴리오</div>
-  <div class="portfolio-wrap">
-    <table class="portfolio-table">
-      <thead>
-        <tr>
-          <th style="text-align:left">종목</th>
-          <th>현재가</th><th>전일비</th><th>등락률</th>
-          <th>보유수량</th><th>평단가</th><th>평가금액</th><th>평가손익</th><th>수익률</th>
-        </tr>
-      </thead>
-      <tbody id="portfolio-tbody">
-        <tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-sub)">로딩 중...</td></tr>
-      </tbody>
-    </table>
-  </div>
-
   <!-- AI 브리핑 -->
   <div class="section-title">🤖 AI 브리핑</div>
   <div class="card briefing-card">
@@ -997,34 +962,6 @@
       fgEl.style.color = getFGColor(fg.value);
       document.getElementById('fg-label').textContent = getFGLabel(fg.value);
       document.getElementById('fg-marker').style.left = fg.value + '%';
-    }
-
-    const portfolio = d.portfolio || [];
-    const tbody = document.getElementById('portfolio-tbody');
-    if (!portfolio.length) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-sub)">포트폴리오 데이터 없음</td></tr>`;
-    } else {
-      tbody.innerHTML = portfolio.map(s => {
-        const hasP = s.price != null;
-        const hasH = s.shares > 0 && s.avg_price > 0;
-        const chgCls = (s.change_pct||0) > 0 ? 'up' : (s.change_pct||0) < 0 ? 'down' : 'neutral';
-        const plCls  = (s.pl||0) > 0 ? 'up' : (s.pl||0) < 0 ? 'down' : 'neutral';
-        const sign   = v => Number(v) > 0 ? '+' : '';
-        const isUSD  = s.currency === 'USD';
-        const pFmt   = isUSD ? (v => '$'+fmt(v,2)) : (v => fmt(v,0)+'원');
-        const cFmt   = isUSD ? (v => '$'+fmt(v,2)) : (v => fmt(v,0));
-        return `<tr>
-          <td><div class="stock-name">${s.name}</div><div class="stock-ticker">${s.ticker}</div></td>
-          <td>${hasP ? pFmt(s.price) : naCell('—')}</td>
-          <td class="${hasP?chgCls:''}">${hasP ? sign(s.change)+cFmt(s.change) : naCell('—')}</td>
-          <td class="${hasP?chgCls:''}">${hasP ? sign(s.change_pct)+fmt(s.change_pct,2)+'%' : naCell('—')}</td>
-          <td>${s.shares>0 ? fmt(s.shares,0)+'주' : naCell('미설정')}</td>
-          <td>${hasH ? pFmt(s.avg_price) : naCell('—')}</td>
-          <td>${hasH ? pFmt(s.value) : naCell('—')}</td>
-          <td class="${hasH?plCls:''}">${hasH ? sign(s.pl)+cFmt(s.pl) : naCell('—')}</td>
-          <td class="${hasH?plCls:''}">${hasH ? sign(s.pl_pct)+fmt(s.pl_pct,2)+'%' : naCell('—')}</td>
-        </tr>`;
-      }).join('');
     }
 
     const btEl = document.getElementById('briefing-text');

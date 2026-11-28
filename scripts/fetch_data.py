@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 """
 경제 대시보드 시장 데이터 수집 스크립트
-
-포트폴리오 설정: 아래 PORTFOLIO 딕셔너리에서
-보유 수량(shares)과 평단가(avg_price)를 본인 값으로 수정하세요.
 """
 
 import json
@@ -17,22 +14,6 @@ import yfinance as yf
 
 FRED_OBSERVATIONS_URL = "https://api.stlouisfed.org/fred/series/observations"
 KR_RATE_PATH = "data/kr_rate.json"
-
-# ============================================================
-# 포트폴리오 설정 — shares와 avg_price를 실제 값으로 수정
-# ============================================================
-PORTFOLIO = {
-    "010140.KS": {"name": "삼성중공업",            "shares": 165, "avg_price": 30156,  "currency": "KRW"},
-    "189300.KS": {"name": "인텔리안테크",           "shares":  25, "avg_price": 168500, "currency": "KRW"},
-    "107640.KS": {"name": "한중엔시에스",           "shares":  68, "avg_price": 58800,  "currency": "KRW"},
-    "171090.KS": {"name": "선익시스템",             "shares":  45, "avg_price": 91000,  "currency": "KRW"},
-    "000720.KS": {"name": "현대건설",               "shares":  25, "avg_price": 160800, "currency": "KRW"},
-    "0004G0.KS": {"name": "1Q 미국배당TOP30",       "shares":  63, "avg_price": 9385,   "currency": "KRW"},
-    "458730.KS": {"name": "TIGER 미국배당다우존스", "shares":  52, "avg_price": 15198,  "currency": "KRW"},
-    "SPYM":      {"name": "SPDR Portfolio S&P 500", "shares":  17, "avg_price": 82.66,  "currency": "USD"},
-    "QBTS":      {"name": "디웨이브퀀텀",           "shares":  65, "avg_price": 29.90,  "currency": "USD"},
-}
-
 
 def get_price_data(ticker_str: str) -> dict | None:
     """yfinance로 현재가 / 전일비 / 등락률 조회"""
@@ -324,32 +305,6 @@ def main() -> None:
     else:
         fear_greed = {"value": None, "label": None}
 
-    print("  포트폴리오 수집 중...")
-    portfolio = []
-    for ticker, cfg in PORTFOLIO.items():
-        d = get_price_data(ticker)
-        price    = d["price"] if d else None
-        shares   = cfg["shares"]
-        avg      = cfg["avg_price"]
-        currency = cfg.get("currency", "KRW")
-        decimals = 2 if currency == "USD" else 0
-        value  = round(price * shares, decimals) if price and shares > 0 else 0
-        pl     = round((price - avg) * shares, decimals) if price and shares > 0 and avg > 0 else 0
-        pl_pct = round((price - avg) / avg * 100, 4) if price and avg > 0 else 0
-        portfolio.append({
-            "ticker":     ticker,
-            "name":       cfg["name"],
-            "currency":   currency,
-            "price":      round(price, 2) if price else None,
-            "change":     round(d["change"], 2) if d else None,
-            "change_pct": round(d["change_pct"], 4) if d else None,
-            "shares":     shares,
-            "avg_price":  avg,
-            "value":      value,
-            "pl":         pl,
-            "pl_pct":     pl_pct,
-        })
-
     macro_indicators = collect_macro_indicators()
     market_diagnosis = diagnose_market(macro_indicators)
 
@@ -360,7 +315,6 @@ def main() -> None:
         "commodities":       commodities,
         "vix":               vix,
         "fear_greed":        fear_greed,
-        "portfolio":         portfolio,
         "macro_indicators":  macro_indicators,
         "market_diagnosis":  market_diagnosis,
         "briefing":          "",   # generate_comments.py가 채움
