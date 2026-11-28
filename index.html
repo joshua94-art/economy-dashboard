@@ -92,14 +92,59 @@
     .diagnosis-badge.phase-watch   { color: var(--purple); background: rgba(130,80,223,0.08); border: 1px solid rgba(130,80,223,0.3); }
     .diagnosis-badge.phase-none    { color: var(--text-sub); background: rgba(87,96,106,0.08); border: 1px solid var(--border); }
     .diagnosis-summary { font-size: 0.86rem; line-height: 1.8; color: var(--text); word-break: keep-all; }
+    .situation-headline { font-size: 1.02rem; font-weight: 700; line-height: 1.5; margin-bottom: 10px; word-break: keep-all; }
+    .situation-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .situation-list li {
+      font-size: 0.86rem; line-height: 1.7; word-break: keep-all;
+      padding-left: 14px; position: relative;
+    }
+    .situation-list li::before { content: '•'; position: absolute; left: 2px; color: var(--blue); }
+    .situation-watch { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .situation-watch-title { font-size: 0.72rem; font-weight: 600; color: var(--text-sub); margin-bottom: 6px; }
+    .situation-watch .situation-list li::before { content: '👀'; font-size: 0.7rem; left: -2px; }
+    .situation-watch .situation-list li { padding-left: 18px; font-size: 0.8rem; color: var(--text-sub); }
+
+    /* ── 지표 해석 (AI 의미 + 정의) ── */
+    .note { margin-top: 8px; font-size: 0.74rem; line-height: 1.6; word-break: keep-all; color: var(--text); }
+    .note.fallback { color: var(--text-sub); }
+    .sig-chip {
+      display: inline-block; font-size: 0.66rem; font-weight: 700;
+      border-radius: 10px; padding: 1px 7px; margin-right: 5px; vertical-align: 1px;
+    }
+    .sig-chip.sig-good { color: #1a7f37; background: rgba(26,127,55,0.1); }
+    .sig-chip.sig-mid  { color: var(--yellow); background: rgba(154,103,0,0.1); }
+    .sig-chip.sig-bad  { color: var(--up); background: rgba(207,34,46,0.08); }
+    .info { margin-top: 6px; }
+    .info summary {
+      font-size: 0.68rem; color: var(--blue); cursor: pointer; list-style: none;
+      display: inline-flex; align-items: center; gap: 3px; user-select: none;
+    }
+    .info summary::-webkit-details-marker { display: none; }
+    .info summary::before { content: 'ⓘ'; }
+    .info[open] summary { margin-bottom: 4px; }
+    .info p { font-size: 0.72rem; line-height: 1.6; color: var(--text-sub); word-break: keep-all; }
+    .macro-chg { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; margin-bottom: 2px; }
+
+    /* ── 지수 52주 고점 ── */
+    .idx-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .idx-main { min-width: 0; }
+    .idx-high { text-align: right; flex-shrink: 0; }
+    .idx-high .label { font-size: 0.66rem; color: var(--text-sub); margin-bottom: 3px; }
+    .idx-high-pct { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; font-weight: 600; }
+    .idx-high-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.64rem; color: var(--text-sub); margin-top: 2px; }
+    .zone-chip { display: inline-block; font-size: 0.64rem; font-weight: 600; border-radius: 10px; padding: 1px 7px; margin-top: 4px; }
+    .zone-near  { color: #1a7f37;   background: rgba(26,127,55,0.1); }
+    .zone-dip   { color: var(--yellow); background: rgba(154,103,0,0.1); }
+    .zone-corr  { color: var(--orange); background: rgba(191,135,0,0.14); }
+    .zone-bear  { color: var(--down); background: rgba(5,80,174,0.1); }
 
     /* ── 환율 ── */
     .exchange-card {
       background: linear-gradient(135deg, #fff 0%, #eff6ff 100%);
       border: 1px solid #bfdbfe; border-radius: 12px;
       padding: 20px 26px; margin-bottom: 20px;
-      display: flex; justify-content: space-between; align-items: center;
     }
+    .exchange-row { display: flex; justify-content: space-between; align-items: center; }
     .exchange-label { font-size: 0.8rem; color: var(--text-sub); margin-bottom: 5px; }
     .exchange-value { font-family: 'JetBrains Mono', monospace; font-size: 2.2rem; font-weight: 600; }
     .exchange-change { font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; margin-top: 5px; }
@@ -511,8 +556,9 @@
       .content { padding: 14px 16px; }
       .grid-2,.grid-4 { grid-template-columns: 1fr 1fr; }
       .grid-3,.grid-5 { grid-template-columns: 1fr; }
+      .grid-2.idx-grid { grid-template-columns: 1fr; }
       .exchange-value { font-size: 1.55rem; }
-      .exchange-card { flex-direction: column; gap: 10px; align-items: flex-start; }
+      .exchange-row { flex-direction: column; gap: 10px; align-items: flex-start; }
       .tab-btn { padding: 12px 12px; font-size: 0.78rem; }
     }
   </style>
@@ -541,10 +587,17 @@
     <span class="updated-at" id="updated-at">로딩 중...</span>
   </header>
 
-  <!-- 종합 시장 진단 -->
+  <!-- 오늘의 상황 정리 (AI) — AI 결과가 없으면 규칙 기반 진단 문장으로 대체 -->
+  <div class="section-title">🧭 오늘의 상황 정리</div>
   <div class="card diagnosis-card">
     <div class="diagnosis-badge phase-none" id="diagnosis-phase">—</div>
+    <div class="situation-headline" id="situation-headline" style="display:none"></div>
+    <ul class="situation-list" id="situation-points" style="display:none"></ul>
     <div class="diagnosis-summary neutral" id="diagnosis-summary">로딩 중...</div>
+    <div class="situation-watch" id="situation-watch-wrap" style="display:none">
+      <div class="situation-watch-title">앞으로 지켜볼 것</div>
+      <ul class="situation-list" id="situation-watch"></ul>
+    </div>
   </div>
 
   <!-- 거시 지표 -->
@@ -553,56 +606,70 @@
     <div class="card metric-card macro-card">
       <div class="label">미국 기준금리</div>
       <div class="value" id="macro-us-rate-val">—</div>
-      <div class="macro-interp" id="macro-us-rate-interp">—</div>
+      <div class="macro-chg neutral" id="macro-us-rate-chg"></div>
+      <div class="note-slot" data-key="us_rate"></div>
     </div>
     <div class="card metric-card macro-card">
       <div class="label">미국 10년물 국채</div>
       <div class="value" id="macro-us-10y-val">—</div>
-      <div class="macro-interp" id="macro-us-10y-interp">—</div>
+      <div class="macro-chg neutral" id="macro-us-10y-chg"></div>
+      <div class="note-slot" data-key="us_10y"></div>
     </div>
     <div class="card metric-card macro-card">
       <div class="label">미국 CPI (전년比)</div>
       <div class="value" id="macro-us-cpi-val">—</div>
-      <div class="macro-interp" id="macro-us-cpi-interp">—</div>
+      <div class="macro-chg neutral" id="macro-us-cpi-chg"></div>
+      <div class="note-slot" data-key="us_cpi_yoy"></div>
     </div>
     <div class="card metric-card macro-card">
       <div class="label">미국 실업률</div>
       <div class="value" id="macro-us-unemp-val">—</div>
-      <div class="macro-interp" id="macro-us-unemp-interp">—</div>
+      <div class="macro-chg neutral" id="macro-us-unemp-chg"></div>
+      <div class="note-slot" data-key="us_unemployment"></div>
     </div>
     <div class="card metric-card macro-card">
       <div class="label">한국 기준금리</div>
       <div class="value" id="macro-kr-rate-val">—</div>
-      <div class="macro-interp" id="macro-kr-rate-interp">—</div>
+      <div class="macro-chg neutral" id="macro-kr-rate-chg"></div>
+      <div class="note-slot" data-key="kr_rate"></div>
     </div>
   </div>
 
   <!-- 환율 -->
   <div class="exchange-card">
-    <div>
-      <div class="exchange-label">🇺🇸 원/달러 환율 (USD/KRW)</div>
-      <div class="exchange-value" id="ex-rate">—</div>
-      <div class="exchange-change neutral" id="ex-change">—</div>
+    <div class="exchange-row">
+      <div>
+        <div class="exchange-label">🇺🇸 원/달러 환율 (USD/KRW)</div>
+        <div class="exchange-value" id="ex-rate">—</div>
+        <div class="exchange-change neutral" id="ex-change">—</div>
+      </div>
+      <div class="exchange-right">
+        <div class="label">전일 대비 등락률</div>
+        <div class="pct neutral" id="ex-pct">—</div>
+      </div>
     </div>
-    <div class="exchange-right">
-      <div class="label">전일 대비 등락률</div>
-      <div class="pct neutral" id="ex-pct">—</div>
-    </div>
+    <div class="note-slot" data-key="usd_krw"></div>
   </div>
 
   <!-- 한국 지수 -->
   <div class="section-title">🇰🇷 한국 지수</div>
   <div class="section-comment" id="kr-comment"></div>
-  <div class="grid-2">
-    <div class="card metric-card">
-      <div class="label">KOSPI</div>
-      <div class="value" id="kospi-val">—</div>
-      <div class="change neutral" id="kospi-chg">—</div>
+  <div class="grid-2 idx-grid">
+    <div class="card metric-card idx-card">
+      <div class="idx-main">
+        <div class="label">KOSPI</div>
+        <div class="value" id="kospi-val">—</div>
+        <div class="change neutral" id="kospi-chg">—</div>
+      </div>
+      <div class="idx-high" id="kospi-high"></div>
     </div>
-    <div class="card metric-card">
-      <div class="label">KOSDAQ</div>
-      <div class="value" id="kosdaq-val">—</div>
-      <div class="change neutral" id="kosdaq-chg">—</div>
+    <div class="card metric-card idx-card">
+      <div class="idx-main">
+        <div class="label">KOSDAQ</div>
+        <div class="value" id="kosdaq-val">—</div>
+        <div class="change neutral" id="kosdaq-chg">—</div>
+      </div>
+      <div class="idx-high" id="kosdaq-high"></div>
     </div>
   </div>
 
@@ -610,20 +677,29 @@
   <div class="section-title">🇺🇸 미국 지수</div>
   <div class="section-comment" id="us-comment"></div>
   <div class="grid-3">
-    <div class="card metric-card">
-      <div class="label">S&amp;P 500</div>
-      <div class="value" id="sp500-val">—</div>
-      <div class="change neutral" id="sp500-chg">—</div>
+    <div class="card metric-card idx-card">
+      <div class="idx-main">
+        <div class="label">S&amp;P 500</div>
+        <div class="value" id="sp500-val">—</div>
+        <div class="change neutral" id="sp500-chg">—</div>
+      </div>
+      <div class="idx-high" id="sp500-high"></div>
     </div>
-    <div class="card metric-card">
-      <div class="label">NASDAQ</div>
-      <div class="value" id="nasdaq-val">—</div>
-      <div class="change neutral" id="nasdaq-chg">—</div>
+    <div class="card metric-card idx-card">
+      <div class="idx-main">
+        <div class="label">NASDAQ</div>
+        <div class="value" id="nasdaq-val">—</div>
+        <div class="change neutral" id="nasdaq-chg">—</div>
+      </div>
+      <div class="idx-high" id="nasdaq-high"></div>
     </div>
-    <div class="card metric-card">
-      <div class="label">다우존스</div>
-      <div class="value" id="dow-val">—</div>
-      <div class="change neutral" id="dow-chg">—</div>
+    <div class="card metric-card idx-card">
+      <div class="idx-main">
+        <div class="label">다우존스</div>
+        <div class="value" id="dow-val">—</div>
+        <div class="change neutral" id="dow-chg">—</div>
+      </div>
+      <div class="idx-high" id="dow-high"></div>
     </div>
   </div>
 
@@ -634,21 +710,25 @@
       <div class="label">금 (Gold)</div>
       <div class="value" id="gold-val">—</div>
       <div class="change neutral" id="gold-chg">—</div>
+      <div class="note-slot" data-key="gold"></div>
     </div>
     <div class="card metric-card">
       <div class="label">은 (Silver)</div>
       <div class="value" id="silver-val">—</div>
       <div class="change neutral" id="silver-chg">—</div>
+      <div class="note-slot" data-key="silver"></div>
     </div>
     <div class="card metric-card">
       <div class="label">WTI 원유</div>
       <div class="value" id="oil-val">—</div>
       <div class="change neutral" id="oil-chg">—</div>
+      <div class="note-slot" data-key="crude_oil"></div>
     </div>
     <div class="card metric-card">
       <div class="label">천연가스</div>
       <div class="value" id="gas-val">—</div>
       <div class="change neutral" id="gas-chg">—</div>
+      <div class="note-slot" data-key="natural_gas"></div>
     </div>
   </div>
 
@@ -678,6 +758,7 @@
         <div>VIX 20–30 : 변동성 확대 — 공포 구간</div>
         <div>VIX &gt; 30 : 고변동 — 극도의 공포</div>
       </div>
+      <div class="note-slot" data-key="vix"></div>
     </div>
   </div>
 
@@ -874,7 +955,7 @@
     '데이터 없음': { cls: 'phase-none',  icon: '❔' },
   };
 
-  function setDiagnosis(diag) {
+  function setDiagnosis(diag, situation) {
     const phase = (diag && diag.phase) || '데이터 없음';
     const style = DIAGNOSIS_STYLE[phase] || DIAGNOSIS_STYLE['데이터 없음'];
     const phaseEl = document.getElementById('diagnosis-phase');
@@ -882,38 +963,132 @@
       phaseEl.className = 'diagnosis-badge ' + style.cls;
       phaseEl.textContent = `${style.icon} ${phase}`;
     }
+
+    const headEl  = document.getElementById('situation-headline');
+    const ptsEl   = document.getElementById('situation-points');
+    const watchWrap = document.getElementById('situation-watch-wrap');
     const summaryEl = document.getElementById('diagnosis-summary');
-    if (summaryEl) {
+    const s = situation || {};
+    const points = Array.isArray(s.points) ? s.points.filter(Boolean) : [];
+    const watch  = Array.isArray(s.watch)  ? s.watch.filter(Boolean)  : [];
+    const list = items => items.map(t => `<li>${esc(t)}</li>`).join('');
+
+    // AI 상황 정리가 있으면 그것을, 없으면 규칙 기반 진단 문장을 보여 준다
+    if (s.headline || points.length) {
+      headEl.textContent = s.headline || '';
+      headEl.style.display = s.headline ? '' : 'none';
+      ptsEl.innerHTML = list(points);
+      ptsEl.style.display = points.length ? '' : 'none';
+      summaryEl.style.display = 'none';
+    } else {
+      headEl.style.display = 'none';
+      ptsEl.style.display = 'none';
       const summary = diag && diag.summary;
+      summaryEl.style.display = '';
       summaryEl.textContent = summary || '진단 데이터가 아직 없습니다.';
       summaryEl.className = 'diagnosis-summary' + (summary ? '' : ' neutral');
     }
+    document.getElementById('situation-watch').innerHTML = list(watch);
+    watchWrap.style.display = watch.length ? '' : 'none';
   }
 
-  function setMacro(valId, interpId, entry, decimals = 2) {
+  // ② 지표 정의 — "이게 뭐야" (고정 문구)
+  const INDICATOR_INFO = {
+    us_rate:         '미국 중앙은행(연준)이 정하는 정책 금리로, 전 세계 "돈값"의 기준입니다. 내리면 시중에 돈이 풀려 주식에 우호적이고, 올리거나 높은 수준을 오래 유지하면 부담이 됩니다.',
+    us_10y:          '미국 정부가 10년 동안 돈을 빌릴 때 내는 금리로, 시장이 정하는 장기 돈값입니다. 오르면 기업의 미래 이익을 현재 가치로 낮게 평가하게 돼 성장주·기술주에 특히 부담이 됩니다.',
+    us_cpi_yoy:      '소비자 물가가 1년 전보다 얼마나 올랐는지입니다. 연준 목표는 2%입니다. 높게 유지되면 금리 인하가 늦어져 주식에 부담, 내려오면 인하 기대가 커져 호재가 됩니다.',
+    us_unemployment: '일하려는 사람 중 일자리를 못 구한 비율입니다. 너무 낮으면 임금·물가 압력, 빠르게 오르면 경기 침체 신호입니다. 낮은 수준에서 완만하게 움직일 때 주식에 가장 편합니다.',
+    kr_rate:         '한국은행이 정하는 정책 금리입니다. 미국보다 낮으면(금리 역전) 원화 약세와 외국인 자금 이탈 압력이 생깁니다. 인하는 국내 경기·주식에 우호적이지만 환율 부담을 키울 수 있습니다.',
+    usd_krw:         '1달러를 사는 데 필요한 원화입니다. 오르면(원화 약세) 외국인은 환차손 때문에 국내 주식을 팔 유인이 커지고, 수출 기업 이익에는 도움이 됩니다.',
+    gold:            '대표적인 안전자산입니다. 오르면 시장의 불안 심리, 달러 약세, 실질 금리 하락을 반영하는 경우가 많습니다.',
+    silver:          '귀금속이면서 태양광·전자 부품 원료로도 쓰여, 안전자산 수요와 경기 기대를 함께 반영합니다.',
+    crude_oil:       '미국산 원유(WTI) 가격입니다. 오르면 물가를 끌어올려 금리 부담이 커지고 항공·화학 업종 비용이 늘며, 정유·에너지주는 수혜를 봅니다. 급락은 수요 둔화(경기 침체) 신호일 수 있습니다.',
+    natural_gas:     '난방·발전에 쓰이는 연료입니다. 계절 영향이 크고 하루 변동이 커서 단기 등락보다 추세를 봐야 합니다. 오르면 유틸리티·화학 비용 부담이 커집니다.',
+    vix:             'S&P 500 옵션 가격으로 계산한 앞으로 30일간의 예상 변동성으로, "공포 지수"라고 부릅니다. 20 아래면 안정, 30 위면 공포 구간이며, 급등은 투자자들이 위험을 피하고 있다는 신호입니다.',
+  };
+  const SIGNAL_CLS = { '호재': 'sig-good', '중립': 'sig-mid', '부담': 'sig-bad' };
+
+  // ③ 지금 무슨 뜻 (AI) + ② 정의를 각 카드의 note-slot 에 채운다
+  function renderNotes(notes, macro) {
+    notes = notes || {};
+    document.querySelectorAll('.note-slot').forEach(slot => {
+      const key = slot.dataset.key;
+      const n = notes[key];
+      let html = '';
+      if (n && n.text) {
+        const cls = SIGNAL_CLS[n.signal] || 'sig-mid';
+        html += `<div class="note"><span class="sig-chip ${cls}">${esc(n.signal || '중립')}</span>${esc(n.text)}</div>`;
+      } else if (macro && macro[key] && macro[key].interpretation) {
+        // AI 해석이 없으면 거시 지표는 규칙 기반 한 줄로 대체
+        html += `<div class="note fallback">${esc(macro[key].interpretation)}</div>`;
+      }
+      if (INDICATOR_INFO[key]) {
+        html += `<details class="info"><summary>이게 뭐야?</summary><p>${esc(INDICATOR_INFO[key])}</p></details>`;
+      }
+      slot.innerHTML = html;
+    });
+  }
+
+  function setMacro(valId, chgId, entry, decimals = 2) {
     const valEl = document.getElementById(valId);
-    const interpEl = document.getElementById(interpId);
+    const chgEl = document.getElementById(chgId);
     const value = entry && entry.value;
     if (value === null || value === undefined) {
       if (valEl) valEl.textContent = '—';
-      if (interpEl) { interpEl.innerHTML = naCell('데이터 없음'); interpEl.className = 'macro-interp'; }
+      if (chgEl) chgEl.innerHTML = naCell('데이터 없음');
       return;
     }
     if (valEl) valEl.textContent = fmt(value, decimals) + '%';
-    if (interpEl) { interpEl.textContent = entry.interpretation || '—'; interpEl.className = 'macro-interp'; }
+    if (!chgEl) return;
+    const prev = entry.prev;
+    if (prev === null || prev === undefined) {
+      chgEl.className = 'macro-chg neutral';
+      chgEl.textContent = entry.effective_date ? `적용일 ${entry.effective_date}` : '';
+      return;
+    }
+    const diff = Math.round((value - prev) * 100) / 100;
+    const cls = diff > 0 ? 'up' : diff < 0 ? 'down' : 'neutral';
+    const arrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '—';
+    chgEl.className = 'macro-chg ' + cls;
+    chgEl.textContent = diff === 0 ? '직전 발표와 같음' : `${arrow} ${fmt(Math.abs(diff))}%p (직전 ${fmt(prev, decimals)}%)`;
+  }
+
+  // 지수 카드 우측: 52주 고점 대비
+  function highZone(p) {
+    if (p > -5)   return { cls: 'zone-near', label: '고점 근처' };
+    if (p > -10)  return { cls: 'zone-dip',  label: '소폭 하락' };
+    if (p > -20)  return { cls: 'zone-corr', label: '조정 국면' };
+    return { cls: 'zone-bear', label: '약세장' };
+  }
+  function setHigh(id, e) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!e || e.from_high_pct === null || e.from_high_pct === undefined || !e.high_52w) {
+      el.innerHTML = '';
+      return;
+    }
+    const p = Number(e.from_high_pct);
+    const z = highZone(p);
+    const date = (e.high_52w_date || '').slice(5).replace('-', '/');
+    el.innerHTML = `
+      <div class="label">52주 고점 대비</div>
+      <div class="idx-high-pct ${p < 0 ? 'down' : 'neutral'}">${p > 0 ? '+' : ''}${fmt(p)}%</div>
+      <div class="idx-high-sub">고점 ${fmt(e.high_52w)}${date ? ' · ' + date : ''}</div>
+      <span class="zone-chip ${z.cls}">${z.label}</span>`;
   }
 
   function render(d) {
     document.getElementById('updated-at').textContent = '업데이트: ' + (d.updated_at || '—');
 
-    setDiagnosis(d.market_diagnosis);
+    setDiagnosis(d.market_diagnosis, d.situation);
 
     const macro = d.macro_indicators || {};
-    setMacro('macro-us-rate-val',   'macro-us-rate-interp',   macro.us_rate);
-    setMacro('macro-us-10y-val',    'macro-us-10y-interp',    macro.us_10y);
-    setMacro('macro-us-cpi-val',    'macro-us-cpi-interp',    macro.us_cpi_yoy);
-    setMacro('macro-us-unemp-val',  'macro-us-unemp-interp',  macro.us_unemployment);
-    setMacro('macro-kr-rate-val',   'macro-kr-rate-interp',   macro.kr_rate);
+    setMacro('macro-us-rate-val',   'macro-us-rate-chg',   macro.us_rate);
+    setMacro('macro-us-10y-val',    'macro-us-10y-chg',    macro.us_10y);
+    setMacro('macro-us-cpi-val',    'macro-us-cpi-chg',    macro.us_cpi_yoy);
+    setMacro('macro-us-unemp-val',  'macro-us-unemp-chg',  macro.us_unemployment);
+    setMacro('macro-kr-rate-val',   'macro-kr-rate-chg',   macro.kr_rate);
+    renderNotes(d.indicator_notes, macro);
 
     const ex = d.exchange_rate || {};
     document.getElementById('ex-rate').textContent = ex.usd_krw !== null ? fmt(ex.usd_krw, 2) + '원' : '—';
@@ -932,6 +1107,7 @@
     setMetric('sp500-val','sp500-chg',idx.sp500?.value,idx.sp500?.change,idx.sp500?.change_pct);
     setMetric('nasdaq-val','nasdaq-chg',idx.nasdaq?.value,idx.nasdaq?.change,idx.nasdaq?.change_pct);
     setMetric('dow-val','dow-chg',idx.dow?.value,idx.dow?.change,idx.dow?.change_pct);
+    ['kospi','kosdaq','sp500','nasdaq','dow'].forEach(k => setHigh(`${k}-high`, idx[k]));
 
     const com = d.commodities || {};
     const g = com.gold||{}, si = com.silver||{}, cl = com.crude_oil||{}, ng = com.natural_gas||{};

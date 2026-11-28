@@ -31,6 +31,7 @@ def get_price_data(ticker_str: str) -> dict | None:
             "price":      round(current,    4),
             "change":     round(change,     4),
             "change_pct": round(change_pct, 4),
+            "date":       hist.index[-1].strftime("%Y-%m-%d"),   # 현재가(마지막 종가)의 날짜
         }
     except Exception as e:
         print(f"  [WARN] {ticker_str}: {e}")
@@ -64,6 +65,40 @@ def index_entry(d: dict | None) -> dict:
     if d:
         return {"value": d["price"], "change": d["change"], "change_pct": d["change_pct"]}
     return {"value": None, "change": None, "change_pct": None}
+
+
+def get_52w_high(ticker_str: str) -> dict:
+    """최근 1년 일봉의 장중 고가(High) 최댓값과 그 날짜"""
+    empty = {"high_52w": None, "high_52w_date": None}
+    try:
+        hist = yf.Ticker(ticker_str).history(period="1y").dropna(subset=["High"])
+        if hist.empty:
+            return empty
+        return {
+            "high_52w":      round(float(hist["High"].max()), 4),
+            "high_52w_date": hist["High"].idxmax().strftime("%Y-%m-%d"),
+        }
+    except Exception as e:
+        print(f"  [WARN] {ticker_str} 52주 고점: {e}")
+        return empty
+
+
+def index_with_high(ticker_str: str) -> dict:
+    """지수 현재값 + 52주 고점 대비 하락률(from_high_pct, 0 이하)"""
+    raw = get_price_data(ticker_str)
+    e = index_entry(raw)
+    e.update(get_52w_high(ticker_str))
+    value, high = e["value"], e["high_52w"]
+    if value is not None and high:
+        # 현재가가 기존 고점을 넘은 경우 현재가가 고점 — 날짜도 현재가 날짜로 갱신
+        if value > high:
+            e["high_52w"] = value
+            e["high_52w_date"] = raw.get("date")
+            high = value
+        e["from_high_pct"] = round((value / high - 1) * 100, 2)
+    else:
+        e["from_high_pct"] = None
+    return e
 
 
 # ============================================================
@@ -279,14 +314,14 @@ def main() -> None:
 
     print("  미국 지수 수집 중...")
     indices = {
-        "sp500":  index_entry(get_price_data("^GSPC")),
-        "nasdaq": index_entry(get_price_data("^IXIC")),
-        "dow":    index_entry(get_price_data("^DJI")),
+        "sp500":  index_with_high("^GSPC"),
+        "nasdaq": index_with_high("^IXIC"),
+        "dow":    index_with_high("^DJI"),
     }
 
     print("  한국 지수 수집 중...")
-    indices["kospi"]  = index_entry(get_price_data("^KS11"))
-    indices["kosdaq"] = index_entry(get_price_data("^KQ11"))
+    indices["kospi"]  = index_with_high("^KS11")
+    indices["kosdaq"] = index_with_high("^KQ11")
 
     print("  원자재 수집 중...")
     commodities = {
