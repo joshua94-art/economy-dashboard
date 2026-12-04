@@ -6,6 +6,12 @@
       "since": "2026-12-03 23:25 KST",
       "new": 267,
       "failed": []
+    },
+    {
+      "collected_at": "2026-12-04 23:33 KST",
+      "since": "2026-12-04 22:25 KST",
+      "new": 0,
+      "failed": []
     }
   ],
   "offices": {
