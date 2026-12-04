@@ -1,5 +1,6 @@
 {
   "dates": [
+    "2026-12-04",
     "2026-10-15",
     "2026-10-14",
     "2026-09-30",
@@ -15,5 +16,87 @@
     "2026-08-19",
     "2026-08-18",
     "2026-08-17"
-  ]
+  ],
+  "sources": {
+    "2026-08-17": {
+      "file_id": "1U3eJP8BubGyG1RoHuS3Ja5sFsRkLxEfc",
+      "name": "2026년 8월 17일 한국경제신문.txt",
+      "modified": "2026-08-17T04:51:30.000Z"
+    },
+    "2026-08-18": {
+      "file_id": "1UXcoetX86rQICSh0QiVmwb-oTLs4Ljy-",
+      "name": "2026년 8월 18일 한국경제신문.txt",
+      "modified": "2026-08-17T21:42:27.000Z"
+    },
+    "2026-08-19": {
+      "file_id": "1pkB-3pMEkNtXBvUoOOUWXEYO0_E91A_x",
+      "name": "2026년 8월 19일 한국경제신문.txt",
+      "modified": "2026-08-18T21:11:37.000Z"
+    },
+    "2026-08-20": {
+      "file_id": "1E6Q9Ku0Qp5-9_zqanocUS5Lg1bbypXbb",
+      "name": "2026년 8월 20일 한국경제신문.txt",
+      "modified": "2026-08-19T21:12:01.000Z"
+    },
+    "2026-08-21": {
+      "file_id": "17Ie9OWBKNx48bH4g5l4WBgBHBEazpXQK",
+      "name": "2026년 8월 21일 한국경제신문.txt",
+      "modified": "2026-08-20T22:03:29.000Z"
+    },
+    "2026-08-24": {
+      "file_id": "1cglAhNOU5TKl1SYLgPxyT9lmoPWkKIe7",
+      "name": "2026년 8월 24일 한국경제신문.txt",
+      "modified": "2026-08-23T15:37:34.000Z"
+    },
+    "2026-09-07": {
+      "file_id": "1pzfMSrnfpEpHoxrlWyG9S7d9Y_Szx6_z",
+      "name": "2026년 9월 7일 한국경제신문.txt",
+      "modified": "2026-09-06T21:21:25.000Z"
+    },
+    "2026-09-08": {
+      "file_id": "1xpldULdLYj7F8CbPhJeprceUbGNTiMua",
+      "name": "2026년 9월 8일 한국경제신문.txt",
+      "modified": "2026-09-07T21:15:21.000Z"
+    },
+    "2026-09-21": {
+      "file_id": "1byczppxHsWXWs2j9KnaIz2kFR8gMRg29",
+      "name": "2026년 9월 21일 한국경제신문.txt",
+      "modified": "2026-09-20T15:23:13.000Z"
+    },
+    "2026-09-26": {
+      "file_id": "1WQt8J6padlVQDSXYjfXnwhjJqJC6lYpa",
+      "name": "2026년 9월 26일 한국경제신문.txt",
+      "modified": "2026-09-25T23:18:00.712Z"
+    },
+    "2026-09-28": {
+      "file_id": "1tvJ9uG0FnOKNfZTbNBRyQahWBA2AkSfL",
+      "name": "2026년 9월 28일 한국경제신문.txt",
+      "modified": "2026-09-27T15:24:52.696Z"
+    },
+    "2026-09-29": {
+      "file_id": "1M25drjpk2e9Wr3vsYwz5_EiAoZGNQtjk",
+      "name": "2026년 9월 29일 한국경제신문.txt",
+      "modified": "2026-09-28T15:19:17.989Z"
+    },
+    "2026-09-30": {
+      "file_id": "1QEHFs0X4I7B_rd1FruDdzUB45AjgOQhj",
+      "name": "2026년 9월 30일 한국경제신문.txt",
+      "modified": "2026-09-29T15:15:25.725Z"
+    },
+    "2026-10-14": {
+      "file_id": "1RqcmaG-_r7yRv3xHJs-Npp78mXdab3tE",
+      "name": "2026년 10월 14일 한국경제신문.txt",
+      "modified": "2026-10-13T15:17:00.109Z"
+    },
+    "2026-10-15": {
+      "file_id": "1xRcSGUsApg3PHDHjKqMlxMhUq6-LcfKe",
+      "name": "2026년 10월 15일 한국경제신문.txt",
+      "modified": "2026-10-14T15:15:40.856Z"
+    },
+    "2026-12-04": {
+      "file_id": "12HqET_vRO3to0TxQ_V27FAq_8vFU3wxX",
+      "name": "2026년 12월 4일 한국경제신문.md",
+      "modified": "2026-12-04T14:13:31.132Z"
+    }
+  }
 }

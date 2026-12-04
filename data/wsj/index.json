@@ -1,5 +1,6 @@
 {
   "dates": [
+    "2026-12-04",
     "2026-10-14",
     "2026-10-13",
     "2026-09-29",
@@ -16,5 +17,72 @@
   "skipped": [
     "2026-09-25",
     "2026-08-23"
-  ]
+  ],
+  "sources": {
+    "2026-08-16": {
+      "file_id": "1lSdgoF5lIe6YMgFPti0dU8GXFU9yz0Oi",
+      "name": "2026년 8월 16일 월스트리트저널.txt",
+      "modified": "2026-08-17T08:20:31.000Z"
+    },
+    "2026-08-17": {
+      "file_id": "1lRnH1cR7qiNTw-KmA547wy39sc_lv2c5",
+      "name": "2026년 8월 17일 월스트리트저널.txt",
+      "modified": "2026-08-17T21:48:43.000Z"
+    },
+    "2026-08-18": {
+      "file_id": "1xCXWxVlpzYYLsEc1z_G2ody2CIWjFpH5",
+      "name": "2026년 8월 18일 월스트리트저널.txt",
+      "modified": "2026-08-18T21:07:42.000Z"
+    },
+    "2026-08-19": {
+      "file_id": "16V4fEz7cyxSp1C1m_5Fe7SNWrLyYPuQA",
+      "name": "2026년 8월 19일 월스트리트저널.txt",
+      "modified": "2026-08-19T21:13:33.000Z"
+    },
+    "2026-08-20": {
+      "file_id": "1TfBQTXIrIe9WUwHK9iIR86EjCCFGQqkd",
+      "name": "2026년 8월 20일 월스트리트저널.txt",
+      "modified": "2026-08-20T21:58:19.000Z"
+    },
+    "2026-09-07": {
+      "file_id": "1Zhf_o277K43vIXPdQpwzLdEA7yoefokw",
+      "name": "2026년 9월 7일 월스트리트저널.txt",
+      "modified": "2026-09-06T21:12:37.000Z"
+    },
+    "2026-09-21": {
+      "file_id": "1gdpnehJiUbZ0oaTDw0GjYJOmmuPyX290",
+      "name": "2026년 9월 21일 월스트리트저널.txt",
+      "modified": "2026-09-20T15:20:21.000Z"
+    },
+    "2026-09-26": {
+      "file_id": "1flq2BDmjX3LXYUNC6RBvXdF0u7bFarmm",
+      "name": "2026년 9월 26일 월스트리트저널.txt",
+      "modified": "2026-09-27T06:13:46.305Z"
+    },
+    "2026-09-28": {
+      "file_id": "1hBUPvc1pr5iexagPb_mY1MIC9naJ2DoV",
+      "name": "2026년 9월 28일 월스트리트저널.txt",
+      "modified": "2026-09-28T15:20:13.750Z"
+    },
+    "2026-09-29": {
+      "file_id": "1DOQEOSz6LPRP3wKwOfBXzLaHW_AMM_jw",
+      "name": "2026년 9월 29일 월스트리트저널.txt",
+      "modified": "2026-09-29T15:07:02.571Z"
+    },
+    "2026-10-13": {
+      "file_id": "1cQZf87j5p5cCWvXArZklwn9IIN6nPZZj",
+      "name": "2026년 10월 13일 월스트리트저널.txt",
+      "modified": "2026-10-13T15:29:05.078Z"
+    },
+    "2026-10-14": {
+      "file_id": "1mLXeb-PfkD92nU8dygdnL8XTTpUHwrhT",
+      "name": "2026년 10월 14일 월스트리트저널.txt",
+      "modified": "2026-10-14T14:28:58.675Z"
+    },
+    "2026-12-04": {
+      "file_id": "1f3g2yVR11EKlmc2P1ZPKZgDQ4K6VLAIT",
+      "name": "2026년 12월 4일 월스트리트저널.txt",
+      "modified": "2026-12-04T14:09:56.527Z"
+    }
+  }
 }
