@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-05",
+  "runs": [
+    {
+      "collected_at": "2026-12-05 00:14 KST",
+      "since": "2026-12-04 22:33 KST",
+      "new": 1,
+      "failed": []
+    }
+  ],
+  "offices": {
+    "서울": [],
+    "부산": [],
+    "대구": [],
+    "인천": [],
+    "광주": [],
+    "대전": [],
+    "울산": [],
+    "세종": [],
+    "경기": [],
+    "강원": [],
+    "충북": [],
+    "충남": [],
+    "전북": [],
+    "전남": [
+      {
+        "title": "최선국 통합특별시의원, “종전 전남교육청 부실한 추계와 방만한 관리로 교육재정",
+        "source": "대한뉴스통신",
+        "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9iam1fUHRoRmNlUmFuQ0lxalE0QkVwN3dGaHJBeXBmdXZ2R2NkcGp0SEM1T3NUcThOcUdyTnVOTVNMcWpNVXdqb2xMREpBUUpqZ2dMZy1jOA?oc=5",
+        "published": "2026-12-04 23:27",
+        "dup_count": 0,
+        "dup_sources": [],
+        "dup_links": []
+      }
+    ],
+    "경북": [],
+    "경남": [],
+    "제주": []
+  },
+  "total": 1
+}
