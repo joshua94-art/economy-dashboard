@@ -1,319 +1,209 @@
 #!/usr/bin/env python3
 """
 WSJ(월스트리트저널) 텍스트 수집 스크립트
-Google Drive "Joshua 증권 > WSJ" 폴더의 .txt 파일을 읽어
-data/wsj/ 에 클러스터별 본문 + 영어 단어 목록 JSON으로 저장합니다.
+Google Drive "Joshua 증권 > WSJ" 폴더의 날짜별 파일을 읽어
+data/wsj/ 에 섹션별 본문 + 영어 단어 목록 JSON으로 저장합니다.
 
 Claude API를 호출하지 않습니다 — 순수 텍스트 처리이므로 비용이 발생하지 않습니다.
-(scripts/fetch_economy_news.py와 Drive 인증/폴더 접근/날짜 추출/dedup 패턴 동일)
 
-파일명 규칙: "2026년 8월 16일 월스트리트저널.txt" 형식.
-정규식 (\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일 로 날짜(YYYY-MM-DD)를 추출합니다.
+읽는 규칙(형식·파일 이름·인코딩·수정 반영)은 scripts/drive_text.py 참고.
 
-원문 구조:
-- "클러스터 N. 제목" 또는 "그룹 N. 제목"으로 시작하는 섹션이 여러 개 나열됨
-  (앞머리 이모지·기호는 무엇이든 무관: 📰, 📌, ## 등. 구분자는 . : ) ] 허용)
-- 각 섹션 본문 뒤에 "영어 단어" 라벨(이모지 무관)과 "word — 뜻" 형식의 줄들이 이어짐
-  (다음 섹션 시작 줄이 나오기 전까지)
-
-사전 준비: fetch_hankyung.py와 동일 (서비스 계정 + GOOGLE_CREDENTIALS 시크릿).
+섹션 나누기 — 아래 순서로 시도하고, 다 실패해도 건너뛰지 않고 본문 전체를 한 섹션으로 저장:
+  1. "클러스터 N. 제목" / "그룹 N. 제목" (앞머리 이모지·기호 무관, 구분자 . : ) ])
+  2. "1. 제목", "2. 제목" … 처럼 줄 맨 앞 번호가 1부터 1씩 늘어나는 짧은 제목 줄 ('## 1. 제목' 도 허용)
+  3. "① 제목", "② 제목" … (원문자 번호, 1부터 차례로)
+  4. 마크다운 제목 줄 ("# 제목" / "## 제목") 2개 이상
+영어 단어: 각 섹션 안의 "영어 단어" 라벨(이모지 무관) 뒤 "word — 뜻" 줄들. 라벨이 없으면 단어 없음.
 """
 
-import io
 import json
 import os
 import re
 
-from google.oauth2 import service_account
-from googleapiclient.discovery import build
-from googleapiclient.http import MediaIoBaseDownload
+from drive_text import (download_text, files_by_date, find_folder, get_drive_service,
+                        list_text_files, load_index, plan_updates, save_index, source_of)
 
-SCOPES = ["https://www.googleapis.com/auth/drive.readonly"]
 WSJ_DIR = "data/wsj"
+INDEX_PATH = f"{WSJ_DIR}/index.json"
 
-_DRIVE_PARAMS = dict(includeItemsFromAllDrives=True, supportsAllDrives=True)
+# 1단계: 앞머리(한글/영문 글자만 아니면 무엇이든)는 무시하고 "클러스터 N." 부분만 본다.
+_CLUSTER = re.compile(r"^[^가-힣A-Za-z]*?(클러스터|그룹)\s*(\d+)\s*[.:)\]]\s*(.+)$")
+# 2단계: "1. 제목" / "1) 제목" / "## 1. 제목" / 마크다운 이스케이프 "1\. 제목"
+_NUMBERED = re.compile(r"^(?:#+\s*)?(?:\*\*)?(\d{1,2})\\?[.)]\s+(.+?)(?:\*\*)?$")
+# 3단계: 원문자 번호
+_CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"
+_CIRCLED_LINE = re.compile(rf"^(?:#+\s*)?([{_CIRCLED}])\s*(.+)$")
+# 4단계: 마크다운 제목
+_MD_HEADING = re.compile(r"^\\?#{1,3}\s+(.+)$")
+_HEADING_MAX_LEN = 80    # 이보다 긴 줄은 제목이 아니라 본문 문장으로 본다
 
-_DATE_PATTERN = re.compile(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일")
-
-# 앞머리(이모지·숫자 이모지·기호·마크다운·목록 기호 등, 한글/영문 글자만 아니면)는 무시하고
-# "클러스터 N." 부분만 본다. 문장 중간의 "… 클러스터 1." 은 앞에 글자가 있어 제외된다.
-#   "📰 클러스터 1. 제목" / "📌 클러스터 1. 제목" / "## 클러스터 1: 제목" / "[그룹 2] 제목" 모두 인식
-# 본문 속 "- 클러스터 1. 에서 본 것처럼" 같은 언급은 번호가 앞 클러스터보다 커야 한다는
-# 조건(parse_sections)으로 걸러낸다.
-_SECTION_PATTERN = re.compile(r"^[^가-힣A-Za-z]*?(클러스터|그룹)\s*(\d+)\s*[.:)\]]\s*(.+)$")
 # "📖 영어 단어" 라벨도 앞머리·뒤 기호와 무관하게 인식 ("📚 영어 단어:", "영어 단어" 등)
 _VOCAB_LABEL = re.compile(r"^\W*영어\s*단어\W*$")
-# "word — 뜻" / "word – 뜻" / "word - 뜻" 모두 허용 (대시 앞뒤에 공백 필수 —
-# 단어 내부 하이픈(cost-effective 등)과 구분하기 위함)
+# "word — 뜻" / "word – 뜻" / "word - 뜻" (대시 앞뒤 공백 필수 — 단어 내부 하이픈과 구분)
 _VOCAB_LINE = re.compile(r"^(.+?)\s+[—–-]\s+(.+)$")
-# 한 줄에 " — "가 여러 번 나오면(예: "heckle 없음 — 대신 berate — 심하게 야단치다")
-# 첫 매치의 word에 메타성 텍스트가 통째로 들어갈 수 있어 필터링한다.
 _VOCAB_META_MARKERS = ("없음", "아님", "대신")
-_VOCAB_WORD_MAX_LEN = 15
+_VOCAB_WORD_MAX_LEN = 30   # "willful blindness (n.)" 처럼 품사 표기가 붙은 숙어까지 허용
 
 
-# ── Google Drive 유틸 ──────────────────────────────────────────────────────────
-
-def get_drive_service():
-    info = json.loads(os.environ["GOOGLE_CREDENTIALS"])
-    creds = service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
-    return build("drive", "v3", credentials=creds)
+def _clean(title: str) -> str:
+    return title.strip().strip("*#").strip()
 
 
-def find_folder(service, name: str, parent_id: str | None = None) -> str | None:
-    conditions = [
-        f"name='{name}'",
-        "mimeType='application/vnd.google-apps.folder'",
-        "trashed=false",
-    ]
-    if parent_id:
-        conditions.append(f"'{parent_id}' in parents")
+def find_boundaries(lines: list[str]) -> tuple[list[tuple[int, str]], str]:
+    """섹션 시작 줄 (줄 번호, 제목) 목록과 사용한 방식 이름"""
+    # 1. 클러스터/그룹 — 번호가 앞보다 커야 새 섹션 (본문 속 "클러스터 1." 언급 제외)
+    found, last = [], 0
+    for i, line in enumerate(lines):
+        m = _CLUSTER.match(line.strip())
+        if m and int(m.group(2)) > last:
+            last = int(m.group(2))
+            found.append((i, f"{m.group(1)} {last}. {_clean(m.group(3))}"))
+    if found:
+        return found, "클러스터"
 
-    print(f"  폴더 검색: '{name}'" + (f" (parent={parent_id})" if parent_id else " (전체 Drive)"))
-    res = service.files().list(
-        q=" and ".join(conditions),
-        fields="files(id,name,parents)",
-        **_DRIVE_PARAMS,
-    ).execute()
-    files = res.get("files", [])
-    if files:
-        print(f"    → 발견: {files[0]['name']} (id={files[0]['id']})")
-        return files[0]["id"]
-    print("    → 없음")
-    return None
+    # 2. 1부터 1씩 늘어나는 번호 제목
+    found, nxt = [], 1
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if len(s) > _HEADING_MAX_LEN:
+            continue
+        m = _NUMBERED.match(s)
+        if m and int(m.group(1)) == nxt:
+            found.append((i, f"{nxt}. {_clean(m.group(2))}"))
+            nxt += 1
+    if len(found) >= 2:
+        return found, "번호"
 
+    # 3. 원문자 번호 ①②③ (1부터 차례로)
+    found, nxt = [], 0
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if len(s) > _HEADING_MAX_LEN:
+            continue
+        m = _CIRCLED_LINE.match(s)
+        if m and nxt < len(_CIRCLED) and m.group(1) == _CIRCLED[nxt]:
+            found.append((i, f"{m.group(1)} {_clean(m.group(2))}"))
+            nxt += 1
+    if len(found) >= 2:
+        return found, "원문자"
 
-def list_txt_files(service, folder_id: str) -> list[dict]:
-    res = service.files().list(
-        q=f"mimeType='text/plain' and '{folder_id}' in parents and trashed=false",
-        fields="files(id,name)",
-        orderBy="name",
-        pageSize=200,
-        **_DRIVE_PARAMS,
-    ).execute()
-    return res.get("files", [])
+    # 4. 마크다운 제목
+    found = [(i, _clean(m.group(1))) for i, line in enumerate(lines)
+             if (m := _MD_HEADING.match(line.strip())) and len(line.strip()) <= _HEADING_MAX_LEN]
+    if len(found) >= 2:
+        return found, "마크다운 제목"
 
-
-def download_file(service, file_id: str) -> bytes:
-    req = service.files().get_media(fileId=file_id, supportsAllDrives=True)
-    buf = io.BytesIO()
-    dl = MediaIoBaseDownload(buf, req)
-    done = False
-    while not done:
-        _, done = dl.next_chunk()
-    buf.seek(0)
-    return buf.read()
-
-
-# ── 파일명 → 날짜 ───────────────────────────────────────────────────────────────
-
-def parse_date_from_filename(filename: str) -> str | None:
-    """'2026년 8월 16일 월스트리트저널.txt' → '2026-08-16'. 패턴 불일치 시 None."""
-    m = _DATE_PATTERN.search(filename)
-    if not m:
-        return None
-    year, month, day = m.groups()
-    return f"{int(year):04d}-{int(month):02d}-{int(day):02d}"
+    return [], "없음"
 
 
-# ── 인덱스 관리 ───────────────────────────────────────────────────────────────
-
-def load_index() -> dict:
-    path = f"{WSJ_DIR}/index.json"
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    return {"dates": []}
-
-
-def save_index(idx: dict) -> None:
-    path = f"{WSJ_DIR}/index.json"
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(idx, f, ensure_ascii=False, indent=2)
-
-
-def get_existing_dates() -> set[str]:
-    """이미 처리된 날짜를 YYYYMMDD 형식의 집합으로 반환.
-    index.json 의 "skipped" 에 적힌 날짜(수집하지 않기로 한 날짜)도 처리된 것으로 본다."""
-    idx = load_index()
-    result = set()
-    for d in idx.get("dates", []) + idx.get("skipped", []):
-        result.add(d.replace("-", ""))
-    return result
+def parse_vocab(vocab_lines: list[str]) -> tuple[list[dict], int]:
+    vocab, skipped = [], 0
+    for vl in vocab_lines:
+        vl = vl.strip()
+        if not vl:
+            continue
+        vm = _VOCAB_LINE.match(vl)
+        if not vm:
+            continue
+        word, meaning = vm.group(1).strip(), vm.group(2).strip()
+        # 한 줄에 " — "가 여러 번 나오면 첫 매치의 word 에 메타성 텍스트가 섞일 수 있어 거른다
+        if any(marker in word for marker in _VOCAB_META_MARKERS) or len(word) > _VOCAB_WORD_MAX_LEN:
+            print(f"    [경고] vocab 줄 스킵 (의심스러운 word): {vl!r}")
+            skipped += 1
+            continue
+        vocab.append({"word": word, "meaning": meaning})
+    return vocab, skipped
 
 
-def update_index(date_display: str) -> None:
-    idx = load_index()
-    if date_display not in idx["dates"]:
-        idx["dates"].append(date_display)
-    # 날짜 내림차순(최신순) 정렬
-    idx["dates"] = sorted(set(idx["dates"]), reverse=True)
-    save_index(idx)
-
-
-# ── 클러스터/단어 파싱 ───────────────────────────────────────────────────────────
-
-def parse_sections(content: str) -> tuple[list[dict], list[dict], int]:
+def parse_sections(content: str, fallback_title: str = "본문") -> tuple[list[dict], list[dict], int, str]:
     """
-    '📰 클러스터 N. 제목' 또는 '그룹 N. 제목' (이모지 유무 무관) 기준으로
-    섹션을 나누고, 각 섹션의 '📖 영어 단어' 이후 'word — 뜻' 줄들을
-    vocab으로 뽑아낸다.
-    Returns: (sections, vocab, skipped) — vocab은 전체 섹션을 합친 하나의 목록,
-    skipped는 의심스러운 word로 걸러져 제외된 줄 수.
+    Returns: (sections, vocab, skipped, method)
+    sections 는 항상 1개 이상(본문이 비어 있지 않다면). vocab 은 전체 섹션을 합친 하나의 목록.
     """
     lines = content.split("\n")
-
-    boundaries: list[tuple[int, str]] = []
-    last_num = 0
-    for i, line in enumerate(lines):
-        m = _SECTION_PATTERN.match(line.strip())
-        if not m:
-            continue
-        kind, num, rest = m.group(1), int(m.group(2)), m.group(3).strip().strip("*#").strip()
-        # 번호가 앞 클러스터보다 커야 새 섹션으로 본다 (본문 속 "클러스터 1." 언급 제외)
-        if num <= last_num:
-            continue
-        last_num = num
-        # 제목 표기를 "클러스터 N. 제목" 으로 통일 (앞머리 이모지·마크다운 제거)
-        boundaries.append((i, f"{kind} {num}. {rest}"))
-
+    boundaries, method = find_boundaries(lines)
     if not boundaries:
-        return [], [], 0
+        # 섹션 구조를 못 찾음 → 본문 전체를 한 섹션으로 (영어 단어 라벨이 있으면 그 뒤는 단어로)
+        boundaries, method = [(-1, fallback_title)], "통짜 본문"
+    elif boundaries[0][0] > 0 and any(l.strip() for l in lines[:boundaries[0][0]]):
+        # 첫 섹션 앞에 글이 있으면 버리지 않고 "머리말" 섹션으로 둔다
+        boundaries = [(-1, "머리말")] + boundaries
 
-    sections: list[dict] = []
-    vocab: list[dict] = []
-    skipped = 0
-
-    for idx, (start, title) in enumerate(boundaries):
-        end = boundaries[idx + 1][0] if idx + 1 < len(boundaries) else len(lines)
+    sections, vocab, skipped = [], [], 0
+    for n, (start, title) in enumerate(boundaries):
+        end = boundaries[n + 1][0] if n + 1 < len(boundaries) else len(lines)
         block = lines[start + 1:end]
+        label = next((j for j, l in enumerate(block) if _VOCAB_LABEL.match(l.strip())), None)
+        body_lines, vocab_lines = (block, []) if label is None else (block[:label], block[label + 1:])
+        body = "\n".join(body_lines).strip()
+        if body or vocab_lines:
+            sections.append({"title": title, "body": body})
+        v, s = parse_vocab(vocab_lines)
+        vocab.extend(v)
+        skipped += s
 
-        label_idx = next((j for j, l in enumerate(block) if _VOCAB_LABEL.match(l.strip())), None)
-        if label_idx is None:
-            body_lines, vocab_lines = block, []
-        else:
-            body_lines, vocab_lines = block[:label_idx], block[label_idx + 1:]
+    return sections, vocab, skipped, method
 
-        sections.append({"title": title, "body": "\n".join(body_lines).strip()})
-
-        for vl in vocab_lines:
-            vl = vl.strip()
-            if not vl:
-                continue
-            vm = _VOCAB_LINE.match(vl)
-            if not vm:
-                continue
-            word, meaning = vm.group(1).strip(), vm.group(2).strip()
-
-            # " — "가 줄 안에 여러 번 있으면 첫 매치의 word에 메타성 텍스트가
-            # 통째로 섞여 들어갈 수 있다 (예: "heckle 없음 — 대신 berate — ...").
-            # 정상적인 영단어/숙어라 보기 어려운 word는 걸러낸다.
-            if any(marker in word for marker in _VOCAB_META_MARKERS) or len(word) > _VOCAB_WORD_MAX_LEN:
-                print(f"    [경고] vocab 줄 스킵 (의심스러운 word): {vl!r}")
-                skipped += 1
-                continue
-
-            vocab.append({"word": word, "meaning": meaning})
-
-    return sections, vocab, skipped
-
-
-# ── 파일 하나 처리 ───────────────────────────────────────────────────────────────
 
 def process_file(service, date_display: str, file: dict) -> tuple[bool, int]:
-    """단일 텍스트 파일을 읽어 JSON으로 저장한다. Returns: (성공 여부, 스킵된 vocab 줄 수)."""
-    print(f"  다운로드: {file['name']}")
-    raw = download_file(service, file["id"])
-    # Windows에서 작성된 UTF-8 BOM 텍스트도 처리
-    raw_text = raw.decode("utf-8-sig", errors="replace")
-
+    """파일 하나를 읽어 JSON으로 저장한다. Returns: (성공 여부, 스킵된 vocab 줄 수)."""
+    print(f"  다운로드: {file['name']} ({file.get('mimeType')})")
+    raw_text = download_text(service, file)
     if not raw_text.strip():
         print(f"  [{date_display}] 내용이 비어 있습니다. 건너뜀.")
         return False, 0
 
-    # WSJ 파일은 첫 줄부터 "📰 클러스터 1. ..."로 시작하는 구조라
-    # 첫 줄을 title로 떼어내면 클러스터 1이 통째로 유실된다.
-    # title은 파일명 기반으로 생성하고, 원문 전체를 그대로 파싱에 넘긴다.
+    # 제목은 파일 이름 기반 (WSJ 파일은 첫 줄부터 섹션 제목이라 첫 줄을 떼면 섹션 1이 사라짐)
     title = os.path.splitext(file["name"])[0]
-    sections, vocab, skipped = parse_sections(raw_text)
-    if not sections:
-        print(f"  [경고] [{date_display}] '클러스터'/'그룹' 섹션 패턴을 찾을 수 없습니다. 건너뜀.")
-        # GitHub Actions 실행 화면 상단 Annotations 에도 표시 (스텝은 성공으로 끝나므로)
-        print(f"::warning title=WSJ 수집 건너뜀::{file['name']} 에서 클러스터 제목을 찾지 못해 저장하지 않았습니다.")
-        return False, 0
+    sections, vocab, skipped, method = parse_sections(raw_text, fallback_title=title)
+    if method == "통짜 본문":
+        print(f"::warning title=WSJ 섹션 구조 없음::{file['name']} 에서 섹션 제목을 찾지 못해 본문 전체를 한 덩어리로 저장했습니다.")
 
     os.makedirs(WSJ_DIR, exist_ok=True)
-    article = {
-        "date": date_display,
-        "title": title,
-        "sections": sections,
-        "vocab": vocab,
-    }
     path = f"{WSJ_DIR}/{date_display}.json"
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(article, f, ensure_ascii=False, indent=2)
-    print(f"  저장: {path} (섹션 {len(sections)}개, 단어 {len(vocab)}개, 스킵 {skipped}개)")
-
-    update_index(date_display)
+        json.dump({"date": date_display, "title": title, "sections": sections, "vocab": vocab},
+                  f, ensure_ascii=False, indent=2, allow_nan=False)
+    print(f"  저장: {path} (방식 {method}, 섹션 {len(sections)}개, 단어 {len(vocab)}개, 스킵 {skipped}개)")
     return True, skipped
 
 
-# ── 메인 ──────────────────────────────────────────────────────────────────────
-
 def main() -> None:
     print("WSJ 수집 시작 (Claude API 미호출)")
-
     service = get_drive_service()
 
     root_id = find_folder(service, "Joshua 증권")
     if not root_id:
-        raise RuntimeError(
-            "'Joshua 증권' 폴더를 찾을 수 없습니다.\n"
-            "서비스 계정 이메일로 해당 폴더를 공유했는지 확인하세요."
-        )
-
+        raise RuntimeError("'Joshua 증권' 폴더를 찾을 수 없습니다.\n"
+                           "서비스 계정 이메일로 해당 폴더를 공유했는지 확인하세요.")
     wsj_id = find_folder(service, "WSJ", root_id)
     if not wsj_id:
         raise RuntimeError("'WSJ' 폴더를 찾을 수 없습니다.")
 
-    txt_files = list_txt_files(service, wsj_id)
-    print(f"  → .txt 파일 {len(txt_files)}개 발견")
-    if not txt_files:
-        print("  처리할 파일이 없습니다. 종료.")
+    files = list_text_files(service, wsj_id)
+    print(f"  → 텍스트 파일 {len(files)}개 발견")
+
+    idx = load_index(INDEX_PATH)
+    todo = plan_updates(idx, files_by_date(files))
+    if not todo:
+        save_index(INDEX_PATH, idx)
+        print("  새로 읽을 파일이 없습니다. 종료.")
         return
 
-    existing_dates = get_existing_dates()
-    print(f"  이미 처리된 날짜: {len(existing_dates)}개")
-
-    files_to_process: list[tuple[str, dict]] = []
-    for f in txt_files:
-        date_display = parse_date_from_filename(f["name"])
-        if date_display is None:
-            print(f"  [경고] 파일명이 날짜 패턴과 맞지 않아 건너뜀: {f['name']}")
-            continue
-        if date_display.replace("-", "") in existing_dates:
-            continue
-        files_to_process.append((date_display, f))
-
-    if not files_to_process:
-        print("  새로 처리할 파일이 없습니다. 종료.")
-        return
-
-    files_to_process.sort(key=lambda x: x[0])
-    print(f"\n  처리할 날짜 {len(files_to_process)}개: {[d for d, _ in files_to_process]}")
-
-    success = 0
-    total_skipped = 0
-    for date_display, f in files_to_process:
+    print(f"\n  읽을 날짜 {len(todo)}개: {[d for d, _ in todo]}")
+    success = total_skipped = 0
+    for date_display, f in todo:
         try:
             ok, skipped = process_file(service, date_display, f)
             if ok:
+                idx["dates"].append(date_display)
+                idx["sources"][date_display] = source_of(f)
                 success += 1
             total_skipped += skipped
         except Exception as e:
             print(f"  [{date_display}] 오류 발생: {e}")
-
-    print(f"\n완료: {success}/{len(files_to_process)}개 파일 처리")
+    save_index(INDEX_PATH, idx)
+    print(f"\n완료: {success}/{len(todo)}개 파일 처리")
     print(f"스킵된 vocab 줄: {total_skipped}개")
 
 
