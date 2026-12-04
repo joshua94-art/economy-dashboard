@@ -456,6 +456,31 @@
       .kb-concept-ctx { grid-template-columns: 1fr; }
     }
 
+    /* ── 교육청 뉴스 ── */
+    .edu-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+    .edu-runs { font-size: 0.72rem; color: var(--text-sub); }
+    .edu-chips { margin: 10px 0 16px; }
+    .report-cat-tab.empty { opacity: 0.45; }
+    .edu-office { margin-bottom: 14px; padding: 0; overflow: hidden; }
+    .edu-office:hover { background: var(--bg-card); }
+    .edu-office-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+      font-size: 0.86rem; font-weight: 700; color: var(--blue);
+    }
+    .edu-office-count { font-size: 0.72rem; font-weight: 500; color: var(--text-sub); }
+    .edu-list { list-style: none; }
+    .edu-item { padding: 9px 16px; border-bottom: 1px solid var(--border); }
+    .edu-item:last-child { border-bottom: none; }
+    .edu-item:hover { background: var(--bg-card-hover); }
+    .edu-item a { color: var(--text); text-decoration: none; font-size: 0.86rem; line-height: 1.5; word-break: keep-all; }
+    .edu-item a:hover { color: var(--blue); text-decoration: underline; }
+    .edu-meta { font-size: 0.7rem; color: var(--text-sub); margin-top: 3px; }
+    .edu-dup {
+      display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px;
+      background: rgba(9,105,218,0.08); color: var(--blue); cursor: help;
+    }
+
     /* ── 경제 뉴스 ── */
     .news-list { display: flex; flex-direction: column; gap: 10px; }
     .news-card {
@@ -569,6 +594,7 @@
 <nav class="tab-nav">
   <div class="tab-nav-inner">
     <button class="tab-btn active" onclick="switchTab('dashboard')">📊 메인 대시보드</button>
+    <button class="tab-btn" onclick="switchTab('edu_news')">🏫 교육청 뉴스</button>
     <button class="tab-btn" onclick="switchTab('economy_news')">📰 경제 뉴스</button>
     <button class="tab-btn" onclick="switchTab('wsj')">🌐 WSJ</button>
     <button class="tab-btn" onclick="switchTab('vocab')">📖 영어 단어</button>
@@ -811,6 +837,20 @@
   </div>
 </div>
 
+<!-- 탭: 교육청 뉴스 -->
+<div id="tab-edu_news" class="content" style="display:none">
+  <header>
+    <h1>🏫 교육청 뉴스</h1>
+    <span class="updated-at" id="edu-updated-at"></span>
+  </header>
+  <div class="edu-toolbar">
+    <select class="report-date-select" id="edu-date-sel" style="display:none" onchange="loadEduDay(this.value)"></select>
+    <span class="edu-runs" id="edu-runs"></span>
+  </div>
+  <div class="report-cat-tabs edu-chips" id="edu-chips"></div>
+  <div id="edu-body"><div class="report-msg">로딩 중...</div></div>
+</div>
+
 <!-- 탭: 경제 뉴스 -->
 <div id="tab-economy_news" class="content" style="display:none">
   <header>
@@ -896,7 +936,7 @@
 <script>
   // ── 탭 전환 ────────────────────────────────────────────
   // 'hankyung', 'study' 탭은 네비게이션에서 숨김 처리됨 (버튼 순서와 매핑되어야 하므로 배열에서 제외)
-  const TABS = ['dashboard','economy_news','wsj','vocab','blog'];
+  const TABS = ['dashboard','edu_news','economy_news','wsj','vocab','blog'];
   function switchTab(tab) {
     TABS.forEach(t => {
       document.getElementById(`tab-${t}`).style.display = t === tab ? '' : 'none';
@@ -1926,6 +1966,95 @@
   }
 
   loadBlogIndex();
+
+  // ── 교육청 뉴스 ────────────────────────────────────────
+  const EDU_CACHE = {};
+  let eduDay = null;
+  let eduFilter = 'all';
+
+  async function loadEduIndex() {
+    const body = document.getElementById('edu-body');
+    try {
+      const res = await fetch(`data/edu_news/index.json?t=${Date.now()}`);
+      if (!res.ok) throw new Error();
+      const idx = await res.json();
+      const dates = (idx.dates || []).slice().sort().reverse();
+      if (!dates.length) throw new Error();
+      const sel = document.getElementById('edu-date-sel');
+      sel.innerHTML = dates.map(d => `<option value="${d}">${d}</option>`).join('');
+      sel.style.display = dates.length > 1 ? '' : 'none';
+      loadEduDay(dates[0]);
+    } catch {
+      body.innerHTML = '<div class="report-msg">아직 수집된 교육청 뉴스가 없습니다. 워크플로를 실행하면 표시됩니다.</div>';
+    }
+  }
+
+  async function loadEduDay(date) {
+    const body = document.getElementById('edu-body');
+    try {
+      if (!EDU_CACHE[date]) {
+        const res = await fetch(`data/edu_news/${date}.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error();
+        EDU_CACHE[date] = await res.json();
+      }
+      eduDay = EDU_CACHE[date];
+      document.getElementById('edu-date-sel').value = date;
+      renderEdu();
+    } catch {
+      body.innerHTML = '<div class="report-msg">교육청 뉴스를 불러올 수 없습니다.</div>';
+    }
+  }
+
+  function setEduFilter(office) {
+    eduFilter = office;
+    renderEdu();
+  }
+
+  function renderEdu() {
+    const d = eduDay || {};
+    const offices = d.offices || {};
+    const names = Object.keys(offices);
+    const total = names.reduce((n, o) => n + offices[o].length, 0);
+    if (eduFilter !== 'all' && !offices[eduFilter]) eduFilter = 'all';
+
+    document.getElementById('edu-updated-at').textContent = `${d.date || ''} · 헤드라인 ${total}건`;
+    const runs = d.runs || [];
+    const last = runs[runs.length - 1];
+    document.getElementById('edu-runs').textContent = last
+      ? `마지막 수집 ${last.collected_at}${runs.length > 1 ? ` (오늘 ${runs.length}회)` : ''}` : '';
+
+    const chip = (key, label, n) =>
+      `<button class="report-cat-tab${eduFilter === key ? ' active' : ''}${n ? '' : ' empty'}" onclick="setEduFilter('${key}')">${label} ${n}</button>`;
+    document.getElementById('edu-chips').innerHTML =
+      chip('all', '전체', total) + names.map(o => chip(o, o, offices[o].length)).join('');
+
+    const shown = (eduFilter === 'all' ? names : [eduFilter]).filter(o => offices[o].length);
+    if (!shown.length) {
+      document.getElementById('edu-body').innerHTML = '<div class="report-msg">이 날 수집된 헤드라인이 없습니다.</div>';
+      return;
+    }
+    document.getElementById('edu-body').innerHTML = shown.map(o => `
+      <div class="card edu-office">
+        <div class="edu-office-head">${esc(o)}교육청 <span class="edu-office-count">${offices[o].length}건</span></div>
+        <ul class="edu-list">${offices[o].map(eduItem).join('')}</ul>
+      </div>`).join('');
+  }
+
+  // 속성값용 이스케이프 (esc 는 따옴표를 바꾸지 않음)
+  const escAttr = s => esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  function eduItem(a) {
+    const safeLink = /^https?:\/\//.test(a.link || '') ? a.link : '#';
+    const time = (a.published || '').slice(5).replace('-', '/');
+    const dup = a.dup_count
+      ? `<span class="edu-dup" title="${escAttr((a.dup_sources || []).join(', '))}">외 ${a.dup_count}건</span>` : '';
+    return `<li class="edu-item">
+      <a href="${escAttr(safeLink)}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>
+      <div class="edu-meta">${esc(a.source || '')} · ${esc(time)}${dup}</div>
+    </li>`;
+  }
+
+  loadEduIndex();
 </script>
 </body>
 </html>

@@ -23,7 +23,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: 데이터 디렉토리 생성
-        run: mkdir -p data data/reports data/kb_reports data/economy_news data/wsj data/blog
+        run: mkdir -p data data/reports data/kb_reports data/economy_news data/wsj data/blog data/edu_news
 
       - name: 시장 데이터 수집
         env:
@@ -63,6 +63,10 @@ jobs:
         run: python scripts/fetch_wsj.py
         continue-on-error: true
 
+      - name: 교육청 뉴스 헤드라인 수집
+        run: python scripts/fetch_edu_news.py
+        continue-on-error: true   # Google 뉴스 RSS 장애 시에도 나머지 데이터 커밋은 진행
+
       - name: 블로그 초안 생성
         id: blog
         env:
@@ -89,6 +93,6 @@ jobs:
 
       - name: 변경사항 커밋 및 푸시
         run: |
-          git add data/market_data.json data/reports/ data/kb_reports/ data/economy_news/ data/wsj/ data/blog/ data/style/ data/usage_log.jsonl
+          git add data/market_data.json data/reports/ data/kb_reports/ data/economy_news/ data/wsj/ data/blog/ data/edu_news/ data/style/ data/usage_log.jsonl
           git diff --staged --quiet || git commit -m "📊 데이터 업데이트: $(TZ='Asia/Seoul' date +'%Y-%m-%d %H:%M KST')"
           git push
