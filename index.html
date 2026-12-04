@@ -1631,7 +1631,7 @@
   }
 
   // 원문자 숫자(①~⑳)로 시작하는 줄을 기준으로 content를 섹션 단위로 분리.
-  // 마크다운으로 저장된 파일("## ① 제목", "**① 제목**")도 같은 규칙으로 인식한다.
+  // 마크다운으로 저장된 파일("## ① 제목", "**① 제목**")도 같은 규칙으로 인식한다. 번호 뒤에 공백이 있어야 제목으로 본다.
   // 패턴이 하나도 없으면 null 반환(호출 측에서 fallback 처리).
   const CIRCLED_DIGITS = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 
@@ -1645,14 +1645,16 @@
     const boundaries = [];
     lines.forEach((line, i) => {
       const plain = stripMdMarks(line);
-      if (plain && CIRCLED_DIGITS.includes(plain[0])) {
+      // 제목 줄은 "① 제목"처럼 번호 뒤에 공백이 있다. "①과 연결해서…", "⑥의 …" 같은 본문 문장은 제외
+      if (plain && CIRCLED_DIGITS.includes(plain[0]) && /^.\s/u.test(plain)) {
         boundaries.push({ index: i, title: plain });
       }
     });
     if (!boundaries.length) return null;
 
     // 첫 섹션 앞에 글이 있으면 버리지 않고 맨 앞 카드로 보여 준다
-    const lead = lines.slice(0, boundaries[0].index).join('\n').trim();
+    // (구분선 "---" 만 있으면 빈 카드가 되므로 건너뜀)
+    const lead = lines.slice(0, boundaries[0].index).filter(l => !/^\s*([-*_]\s*){3,}$/.test(l)).join('\n').trim();
     const sections = boundaries.map((b, i) => {
       const end = i + 1 < boundaries.length ? boundaries[i + 1].index : lines.length;
       return { title: b.title, body: lines.slice(b.index + 1, end).join('\n').trim() };
