@@ -1,10 +1,12 @@
 {
   "dates": [
+    "2026-12-07",
     "2026-12-04",
     "2026-10-14",
     "2026-10-13",
     "2026-09-29",
     "2026-09-28",
+    "2026-09-27",
     "2026-09-26",
     "2026-09-21",
     "2026-09-07",
@@ -19,70 +21,66 @@
     "2026-08-23"
   ],
   "sources": {
-    "2026-08-16": {
-      "file_id": "1lSdgoF5lIe6YMgFPti0dU8GXFU9yz0Oi",
-      "name": "2026년 8월 16일 월스트리트저널.txt",
-      "modified": "2026-08-17T08:20:31.000Z"
+    "2026-12-07": {
+      "name": "2026년 12월 7일 월스트리트저널.txt",
+      "sha256": "1b0c306c448074ac1dcda7a771b96d9ac2ff52935d76dbe570045a5f4f540a1d"
     },
-    "2026-08-17": {
-      "file_id": "1lRnH1cR7qiNTw-KmA547wy39sc_lv2c5",
-      "name": "2026년 8월 17일 월스트리트저널.txt",
-      "modified": "2026-08-17T21:48:43.000Z"
+    "2026-12-04": {
+      "name": "2026년 12월 4일 월스트리트저널.txt",
+      "sha256": "51063f86535743eac7155bf4dfa64b2f8e858a43759fa68af9f3ed18f0f9970a"
     },
-    "2026-08-18": {
-      "file_id": "1xCXWxVlpzYYLsEc1z_G2ody2CIWjFpH5",
-      "name": "2026년 8월 18일 월스트리트저널.txt",
-      "modified": "2026-08-18T21:07:42.000Z"
+    "2026-10-14": {
+      "name": "2026년 10월 14일 월스트리트저널.txt",
+      "sha256": "7b97cf65319d54aae6e9f686f6eb5ce7acd3b0c700d8d2fac986cb4523a01997"
     },
-    "2026-08-19": {
-      "file_id": "16V4fEz7cyxSp1C1m_5Fe7SNWrLyYPuQA",
-      "name": "2026년 8월 19일 월스트리트저널.txt",
-      "modified": "2026-08-19T21:13:33.000Z"
+    "2026-10-13": {
+      "name": "2026년 10월 13일 월스트리트저널.txt",
+      "sha256": "b90111dfbaf769767af1fc722f4608f90fa50cf99df1b0329ab187728a655bfe"
     },
-    "2026-08-20": {
-      "file_id": "1TfBQTXIrIe9WUwHK9iIR86EjCCFGQqkd",
-      "name": "2026년 8월 20일 월스트리트저널.txt",
-      "modified": "2026-08-20T21:58:19.000Z"
-    },
-    "2026-09-07": {
-      "file_id": "1Zhf_o277K43vIXPdQpwzLdEA7yoefokw",
-      "name": "2026년 9월 7일 월스트리트저널.txt",
-      "modified": "2026-09-06T21:12:37.000Z"
-    },
-    "2026-09-21": {
-      "file_id": "1gdpnehJiUbZ0oaTDw0GjYJOmmuPyX290",
-      "name": "2026년 9월 21일 월스트리트저널.txt",
-      "modified": "2026-09-20T15:20:21.000Z"
-    },
-    "2026-09-26": {
-      "file_id": "1flq2BDmjX3LXYUNC6RBvXdF0u7bFarmm",
-      "name": "2026년 9월 26일 월스트리트저널.txt",
-      "modified": "2026-09-27T06:13:46.305Z"
+    "2026-09-29": {
+      "name": "2026년 9월 29일 월스트리트저널.txt",
+      "sha256": "6826c32b65d26b73110899960e4baea211ae840d9ff4e5ffdbb036f7cd0be7f0"
     },
     "2026-09-28": {
       "file_id": "1hBUPvc1pr5iexagPb_mY1MIC9naJ2DoV",
       "name": "2026년 9월 28일 월스트리트저널.txt",
       "modified": "2026-09-28T15:20:13.750Z"
     },
-    "2026-09-29": {
-      "file_id": "1DOQEOSz6LPRP3wKwOfBXzLaHW_AMM_jw",
-      "name": "2026년 9월 29일 월스트리트저널.txt",
-      "modified": "2026-09-29T15:07:02.571Z"
+    "2026-09-27": {
+      "name": "2026년 9월 27일 월스트리트저널.txt",
+      "sha256": "a7a8ca33f09fe94c9af589992efdefca7a98e3623ddabe50a2d61d69cfab09ca"
     },
-    "2026-10-13": {
-      "file_id": "1cQZf87j5p5cCWvXArZklwn9IIN6nPZZj",
-      "name": "2026년 10월 13일 월스트리트저널.txt",
-      "modified": "2026-10-13T15:29:05.078Z"
+    "2026-09-26": {
+      "name": "2026년 9월 26일 월스트리트저널.txt",
+      "sha256": "b2c7cf2bed00090dc9514e2d9103a772bf0968039bf4e8fa1b3ffbefe400e384"
     },
-    "2026-10-14": {
-      "file_id": "1mLXeb-PfkD92nU8dygdnL8XTTpUHwrhT",
-      "name": "2026년 10월 14일 월스트리트저널.txt",
-      "modified": "2026-10-14T14:28:58.675Z"
+    "2026-09-21": {
+      "name": "2026년 9월 21일 월스트리트저널.txt",
+      "sha256": "1294da426269dfb04452ba0b38a77ba39f7dd25fd1af5ac990446a9fa2d3cb09"
     },
-    "2026-12-04": {
-      "file_id": "1f3g2yVR11EKlmc2P1ZPKZgDQ4K6VLAIT",
-      "name": "2026년 12월 4일 월스트리트저널.txt",
-      "modified": "2026-12-04T14:09:56.527Z"
+    "2026-09-07": {
+      "name": "2026년 9월 7일 월스트리트저널.txt",
+      "sha256": "032414ccec38936ce4e624027cdff37413c1a7b4b393e2e4d4435245c8885f79"
+    },
+    "2026-08-20": {
+      "name": "2026년 8월 20일 월스트리트저널.txt",
+      "sha256": "96a947c7bde8e57982332b1d9c229e74af7373060c1e0abc3c1cc8437f063062"
+    },
+    "2026-08-19": {
+      "name": "2026년 8월 19일 월스트리트저널.txt",
+      "sha256": "dfa71957e4bf027cae77a67b457ddd366c54f472c15b1aca9329b2e2f8e33cf3"
+    },
+    "2026-08-18": {
+      "name": "2026년 8월 18일 월스트리트저널.txt",
+      "sha256": "19d3656d2a6fa2bc1109e6fe233a00a6be5ef61d2053459998473b08a5e70d33"
+    },
+    "2026-08-17": {
+      "name": "2026년 8월 17일 월스트리트저널.txt",
+      "sha256": "94535bc04faa96f9ced87e021d557bfc521b8285bd867f27420581d546f86a59"
+    },
+    "2026-08-16": {
+      "name": "2026년 8월 16일 월스트리트저널.txt",
+      "sha256": "e9b580bf9affb202c451fa05b03fb589b0ff18451cfb01bb94e65dd32a76ae2f"
     }
   }
 }
