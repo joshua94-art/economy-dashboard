@@ -1645,8 +1645,12 @@
     const boundaries = [];
     lines.forEach((line, i) => {
       const plain = stripMdMarks(line);
-      // 제목 줄은 "① 제목"처럼 번호 뒤에 공백이 있다. "①과 연결해서…", "⑥의 …" 같은 본문 문장은 제외
-      if (plain && CIRCLED_DIGITS.includes(plain[0]) && /^.\s/u.test(plain)) {
+      // 제목 줄은 "① 제목"처럼 번호 뒤에 공백이 있다. "①과 연결해서…", "⑥의 …" 같은 본문 문장은 제외.
+      // 번호가 앞 섹션보다 클 때만 새 섹션 — 섹션 안에서 ①부터 다시 매긴 하위 목록은 본문으로 둔다.
+      // (첫 섹션은 아무 번호나: 첫 줄 "① …"이 문서 제목으로 빠져 ②부터 시작하는 파일, ⑤→⑧처럼 건너뛴 파일이 있음)
+      const num = plain ? CIRCLED_DIGITS.indexOf(plain[0]) : -1;
+      const last = boundaries.length ? CIRCLED_DIGITS.indexOf(boundaries.at(-1).title[0]) : -1;
+      if (num > last && /^.\s/u.test(plain)) {
         boundaries.push({ index: i, title: plain });
       }
     });

@@ -2,6 +2,15 @@ name: 시장 데이터 자동 업데이트
 
 on:
   workflow_dispatch:        # 수동 실행 허용
+  push:                     # 한경/·WSJ/ 폴더에 파일을 넣고 푸시하면 자동 실행
+    branches: [main]
+    paths:
+      - '한경/**'
+      - 'WSJ/**'
+
+concurrency:                # 연달아 푸시해도 한 번에 하나씩 (데이터 커밋 충돌 방지)
+  group: update-data
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -51,15 +60,11 @@ jobs:
         run: python scripts/fetch_kb_report.py
         continue-on-error: true   # PDF 없는 날에도 워크플로우 중단 방지
 
-      - name: 경제 뉴스 수집
-        env:
-          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+      - name: 경제 뉴스 수집 (한경/ 폴더)
         run: python scripts/fetch_economy_news.py
         continue-on-error: true   # 파일 없는 날에도 워크플로우 중단 방지
 
-      - name: "WSJ 수집"
-        env:
-          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+      - name: "WSJ 수집 (WSJ/ 폴더)"
         run: python scripts/fetch_wsj.py
         continue-on-error: true
 
@@ -95,4 +100,5 @@ jobs:
         run: |
           git add data/market_data.json data/reports/ data/kb_reports/ data/economy_news/ data/wsj/ data/blog/ data/edu_news/ data/style/ data/usage_log.jsonl
           git diff --staged --quiet || git commit -m "📊 데이터 업데이트: $(TZ='Asia/Seoul' date +'%Y-%m-%d %H:%M KST')"
+          git pull --rebase origin main   # 실행 중에 다른 푸시가 있었어도 이어서 올림
           git push

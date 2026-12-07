@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 WSJ(월스트리트저널) 텍스트 수집 스크립트
-Google Drive "Joshua 증권 > WSJ" 폴더의 날짜별 파일을 읽어
+저장소 "WSJ/" 폴더의 날짜별 파일을 읽어 (파일을 넣고 커밋·푸시하면 워크플로가 실행됨)
 data/wsj/ 에 섹션별 본문 + 영어 단어 목록 JSON으로 저장합니다.
 
 Claude API를 호출하지 않습니다 — 순수 텍스트 처리이므로 비용이 발생하지 않습니다.
 
-읽는 규칙(형식·파일 이름·인코딩·수정 반영)은 scripts/drive_text.py 참고.
+읽는 규칙(형식·파일 이름·인코딩·수정 반영)은 scripts/text_files.py 참고.
 
 섹션 나누기 — 아래 순서로 시도하고, 다 실패해도 건너뛰지 않고 본문 전체를 한 섹션으로 저장:
   1. "클러스터 N. 제목" / "그룹 N. 제목" (앞머리 이모지·기호 무관, 구분자 . : ) ])
@@ -20,9 +20,9 @@ import json
 import os
 import re
 
-from drive_text import (download_text, files_by_date, find_folder, get_drive_service,
-                        list_text_files, load_index, plan_updates, save_index, source_of)
+from text_files import files_by_date, list_text_files, load_index, plan_updates, read_text, save_index, source_of
 
+SOURCE_DIR = "WSJ"
 WSJ_DIR = "data/wsj"
 INDEX_PATH = f"{WSJ_DIR}/index.json"
 
@@ -145,10 +145,10 @@ def parse_sections(content: str, fallback_title: str = "본문") -> tuple[list[d
     return sections, vocab, skipped, method
 
 
-def process_file(service, date_display: str, file: dict) -> tuple[bool, int]:
+def process_file(date_display: str, file: dict) -> tuple[bool, int]:
     """파일 하나를 읽어 JSON으로 저장한다. Returns: (성공 여부, 스킵된 vocab 줄 수)."""
-    print(f"  다운로드: {file['name']} ({file.get('mimeType')})")
-    raw_text = download_text(service, file)
+    print(f"  읽기: {file['path']}")
+    raw_text = read_text(file)
     if not raw_text.strip():
         print(f"  [{date_display}] 내용이 비어 있습니다. 건너뜀.")
         return False, 0
@@ -170,17 +170,7 @@ def process_file(service, date_display: str, file: dict) -> tuple[bool, int]:
 
 def main() -> None:
     print("WSJ 수집 시작 (Claude API 미호출)")
-    service = get_drive_service()
-
-    root_id = find_folder(service, "Joshua 증권")
-    if not root_id:
-        raise RuntimeError("'Joshua 증권' 폴더를 찾을 수 없습니다.\n"
-                           "서비스 계정 이메일로 해당 폴더를 공유했는지 확인하세요.")
-    wsj_id = find_folder(service, "WSJ", root_id)
-    if not wsj_id:
-        raise RuntimeError("'WSJ' 폴더를 찾을 수 없습니다.")
-
-    files = list_text_files(service, wsj_id)
+    files = list_text_files(SOURCE_DIR)
     print(f"  → 텍스트 파일 {len(files)}개 발견")
 
     idx = load_index(INDEX_PATH)
@@ -194,7 +184,7 @@ def main() -> None:
     success = total_skipped = 0
     for date_display, f in todo:
         try:
-            ok, skipped = process_file(service, date_display, f)
+            ok, skipped = process_file(date_display, f)
             if ok:
                 idx["dates"].append(date_display)
                 idx["sources"][date_display] = source_of(f)

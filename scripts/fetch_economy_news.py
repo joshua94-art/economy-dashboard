@@ -1,25 +1,23 @@
 #!/usr/bin/env python3
 """
 경제 뉴스(수동 작성 텍스트) 수집 스크립트
-Google Drive "Joshua 증권 > 경제신문" 폴더의 날짜별 파일을 읽어
+저장소 "한경/" 폴더의 날짜별 파일을 읽어 (파일을 넣고 커밋·푸시하면 워크플로가 실행됨)
 data/economy_news/ 에 JSON으로 저장합니다.
 
 Claude API를 호출하지 않습니다 — 순수 텍스트 처리이므로 비용이 발생하지 않습니다.
 
-읽는 규칙(형식·파일 이름·인코딩·수정 반영)은 scripts/drive_text.py 참고.
-  예: "2026년 12월 4일 한국경제신문.txt", "2026년 12월 4일 한국경제신문.md", "2026-12-04 한경" (구글 문서)
+읽는 규칙(형식·파일 이름·인코딩·수정 반영)은 scripts/text_files.py 참고.
+  예: "2026년 12월 4일 한국경제신문.txt", "2026년 12월 4일 한국경제신문.md", "2026-12-04 한경.md"
 본문 첫 줄을 제목으로 씁니다(마크다운 '#' 은 떼어 냄). 본문이 비어 있지 않으면 형식과 관계없이 저장합니다.
-
-사전 준비: 서비스 계정 + GOOGLE_CREDENTIALS 시크릿.
 """
 
 import json
 import os
 import re
 
-from drive_text import (download_text, files_by_date, find_folder, get_drive_service,
-                        list_text_files, load_index, plan_updates, save_index, source_of)
+from text_files import files_by_date, list_text_files, load_index, plan_updates, read_text, save_index, source_of
 
+SOURCE_DIR = "한경"
 NEWS_DIR = "data/economy_news"
 INDEX_PATH = f"{NEWS_DIR}/index.json"
 
@@ -48,10 +46,10 @@ def split_title_and_content(text: str) -> tuple[str | None, str]:
     return title, "\n".join(rest)
 
 
-def process_file(service, date_display: str, file: dict) -> bool:
+def process_file(date_display: str, file: dict) -> bool:
     """파일 하나를 읽어 JSON으로 저장한다. 성공 시 True."""
-    print(f"  다운로드: {file['name']} ({file.get('mimeType')})")
-    title, content = split_title_and_content(download_text(service, file))
+    print(f"  읽기: {file['path']}")
+    title, content = split_title_and_content(read_text(file))
     if title is None:
         print(f"  [{date_display}] 내용이 비어 있습니다. 건너뜀.")
         return False
@@ -67,17 +65,7 @@ def process_file(service, date_display: str, file: dict) -> bool:
 
 def main() -> None:
     print("경제 뉴스 수집 시작 (Claude API 미호출)")
-    service = get_drive_service()
-
-    root_id = find_folder(service, "Joshua 증권")
-    if not root_id:
-        raise RuntimeError("'Joshua 증권' 폴더를 찾을 수 없습니다.\n"
-                           "서비스 계정 이메일로 해당 폴더를 공유했는지 확인하세요.")
-    news_id = find_folder(service, "경제신문", root_id)
-    if not news_id:
-        raise RuntimeError("'경제신문' 폴더를 찾을 수 없습니다.")
-
-    files = list_text_files(service, news_id)
+    files = list_text_files(SOURCE_DIR)
     print(f"  → 텍스트 파일 {len(files)}개 발견")
 
     idx = load_index(INDEX_PATH)
@@ -91,7 +79,7 @@ def main() -> None:
     success = 0
     for date_display, f in todo:
         try:
-            if process_file(service, date_display, f):
+            if process_file(date_display, f):
                 idx["dates"].append(date_display)
                 idx["sources"][date_display] = source_of(f)
                 success += 1
