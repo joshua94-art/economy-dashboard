@@ -8,12 +8,13 @@ Claude API로 시장 데이터를 해석해 대시보드 문구를 생성합니�
 ANTHROPIC_API_KEY 환경변수가 필요합니다.
 
 응답은 tool use(입력 스키마 강제)로 받아 JSON이 깨지지 않게 합니다.
+
+※ 지금은 워크플로에서 꺼져 있고(if: false), 에이전트가 ai_local.py 로 직접 씁니다.
+   지시문·스키마·데이터 정리(build_prompt, to_dashboard)는 ai_local.py 도 함께 씁니다.
 """
 
 import json
 import os
-
-import anthropic
 
 from usage_log import record
 
@@ -199,8 +200,28 @@ def clean_notes(raw: dict) -> dict:
     return notes
 
 
+def to_dashboard(result: dict) -> dict:
+    """write_dashboard 입력 → 화면이 읽는 필드 (situation / indicator_notes / briefing / section_comments)"""
+    situation = result.get("situation") or {}
+    return {
+        "situation": {
+            "headline": str(situation.get("headline", "")).strip(),
+            "points":   [str(p).strip() for p in situation.get("points", []) if str(p).strip()],
+            "watch":    [str(w).strip() for w in situation.get("watch", []) if str(w).strip()],
+        },
+        "indicator_notes": clean_notes(result.get("indicator_notes")),
+        "briefing": result.get("briefing", ""),
+        "section_comments": {
+            "kr_indices": result.get("kr_comment", ""),
+            "us_indices": result.get("us_comment", ""),
+        },
+    }
+
+
 def generate_all_comments(data: dict) -> dict:
     """상황 정리·지표별 해석·섹션 코멘트·브리핑을 한 번의 API 호출로 생성"""
+    import anthropic   # API를 쓸 때만 필요 (ai_local.py 는 쓰지 않음)
+
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
     user_msg = f"""아래 시장 데이터를 해석해서 write_dashboard 도구로 저장하세요.
@@ -230,20 +251,7 @@ def main() -> None:
     print("AI 코멘트 생성 중...")
     data = load_data()
 
-    result = generate_all_comments(data)
-
-    situation = result.get("situation") or {}
-    data["situation"] = {
-        "headline": str(situation.get("headline", "")).strip(),
-        "points":   [str(p).strip() for p in situation.get("points", []) if str(p).strip()],
-        "watch":    [str(w).strip() for w in situation.get("watch", []) if str(w).strip()],
-    }
-    data["indicator_notes"] = clean_notes(result.get("indicator_notes"))
-    data["briefing"] = result.get("briefing", "")
-    data["section_comments"] = {
-        "kr_indices": result.get("kr_comment", ""),
-        "us_indices": result.get("us_comment", ""),
-    }
+    data.update(to_dashboard(generate_all_comments(data)))
 
     save_data(data)
     print("완료: 상황 정리, 지표 해석, 섹션 코멘트, 브리핑 저장")

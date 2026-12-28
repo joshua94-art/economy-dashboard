@@ -9,6 +9,9 @@ data/blog/YYYY-MM-DD.json 에 저장합니다.
 
 ANTHROPIC_API_KEY 환경변수가 필요합니다.
 
+※ 지금은 워크플로에서 꺼져 있고(if: false), 에이전트가 ai_local.py 로 직접 씁니다.
+   자료 고르기·프롬프트(prepare)와 검사·저장(finalize)은 ai_local.py 도 함께 씁니다.
+
 실행:
     python scripts/generate_blog.py           # 쓸 자료가 없거나 오늘 글이 이미 있으면 건너뜀
     python scripts/generate_blog.py --force   # 날짜 검사·중복 방지를 생략하고 최신 한경으로 생성 (테스트용)
@@ -26,8 +29,6 @@ import json
 import os
 import sys
 from datetime import datetime, timedelta, timezone
-
-import anthropic
 
 from number_check import check_post
 from usage_log import record
@@ -302,6 +303,8 @@ def build_prompt(
 
 def call_claude(prompt: str):
     """save_blog_post 도구 호출을 강제해 구조화된 입력으로 받는다 (JSON 이스케이프 문제 회피)."""
+    import anthropic   # API를 쓸 때만 필요 (ai_local.py 는 쓰지 않음)
+
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
     resp = client.messages.create(
         model=MODEL,
@@ -320,31 +323,35 @@ def extract_post(resp) -> tuple[dict | None, str]:
         return None, "max_tokens에서 잘림 (도구 입력이 불완전)"
     for block in resp.content:
         if block.type == "tool_use" and block.name == POST_TOOL["name"]:
-            post = block.input
-            if not isinstance(post, dict):
-                return None, "도구 입력이 객체가 아님"
-            missing = [k for k in POST_TOOL["input_schema"]["required"] if k not in post]
-            if missing:
-                return None, f"필수 필드 누락: {missing}"
-            # post1_* ~ post3_* 칸을 posts 배열로 모은다 (제목·본문이 빈 칸은 쓰지 않은 칸)
-            posts = []
-            for i in range(1, MAX_POST_SLOTS + 1):
-                slot = {f: post.pop(f"post{i}_{f}", None) for f in POST_FIELDS}
-                if isinstance(slot["title"], str) and slot["title"].strip() \
-                        and isinstance(slot["body"], str) and slot["body"].strip():
-                    slot["basis"] = _normalize_basis(slot["basis"])
-                    posts.append(slot)
-            if not posts:
-                return None, "제목·본문이 채워진 글이 없음"
-            post["posts"] = posts
-            # 추천 카드 배열이 JSON 문자열로 오는 경우 한 번 풀어 준다 (실패하면 카드만 비움)
-            for key in ("industry_candidates", "company_candidates"):
-                val, note = _unwrap_json_array(post.get(key))
-                if note:
-                    print(f"  [보정] {key}: {note}")
-                post[key] = val if val is not None else []
-            return post, ""
+            return parse_post(block.input)
     return None, "save_blog_post 도구 호출이 없음"
+
+
+def parse_post(post) -> tuple[dict | None, str]:
+    """save_blog_post 입력(post1_* ~ post3_* 칸) → 저장 형식(posts 배열). 실패하면 (None, 사유)."""
+    if not isinstance(post, dict):
+        return None, "도구 입력이 객체가 아님"
+    missing = [k for k in POST_TOOL["input_schema"]["required"] if k not in post]
+    if missing:
+        return None, f"필수 필드 누락: {missing}"
+    # post1_* ~ post3_* 칸을 posts 배열로 모은다 (제목·본문이 빈 칸은 쓰지 않은 칸)
+    posts = []
+    for i in range(1, MAX_POST_SLOTS + 1):
+        slot = {f: post.pop(f"post{i}_{f}", None) for f in POST_FIELDS}
+        if isinstance(slot["title"], str) and slot["title"].strip() \
+                and isinstance(slot["body"], str) and slot["body"].strip():
+            slot["basis"] = _normalize_basis(slot["basis"])
+            posts.append(slot)
+    if not posts:
+        return None, "제목·본문이 채워진 글이 없음"
+    post["posts"] = posts
+    # 추천 카드 배열이 JSON 문자열로 오는 경우 한 번 풀어 준다 (실패하면 카드만 비움)
+    for key in ("industry_candidates", "company_candidates"):
+        val, note = _unwrap_json_array(post.get(key))
+        if note:
+            print(f"  [보정] {key}: {note}")
+        post[key] = val if val is not None else []
+    return post, ""
 
 
 def _unwrap_json_array(val) -> tuple[list | None, str]:
@@ -399,12 +406,10 @@ def save_post(date: str, post: dict) -> None:
 
 # ── 메인 ─────────────────────────────────────────────────────────────────────────
 
-def main() -> None:
-    force = "--force" in sys.argv[1:]
+def prepare(force: bool) -> dict | None:
+    """쓸 자료를 고르고 프롬프트를 만들어 build/ 에 저장한다. 쓸 게 없으면 None."""
     today = datetime.now(KST).strftime("%Y-%m-%d")
     post_path = f"{BLOG_DIR}/{today}.json"
-
-    print("블로그 초안 생성 시작" + (" (--force: 날짜 검사·중복 방지 생략)" if force else ""))
 
     # 1. 한경 날짜 — 오늘(KST) 신문이 아니면 생성하지 않는다
     news_dates = load_dates(NEWS_DIR)
@@ -426,13 +431,13 @@ def main() -> None:
         if wsj_date is None or gap > WSJ_ONLY_MAX_AGE_DAYS:
             print(f"  오늘({today}) 한경이 없고, 최근 WSJ도 없습니다. "
                   f"(한경 최신: {latest_news or '없음'}, WSJ 최신: {wsj_dates[-1] if wsj_dates else '없음'}) 종료.")
-            return
+            return None
         print(f"  한경 제외: 오늘({today}) 한경이 없어 WSJ({wsj_date})만으로 작성합니다.")
 
     # 2. 중복 방지
     if os.path.exists(post_path) and not force:
         print(f"  이미 생성됨: {post_path} (다시 생성하려면 --force). 종료.")
-        return
+        return None
 
     # 4~5. 문체 가이드 / 예시글
     sample_paths = sorted(glob.glob(SAMPLE_GLOB))
@@ -476,9 +481,21 @@ def main() -> None:
     print(f"  프롬프트 총 글자 수: {len(prompt):,}")
     print(f"  프롬프트 저장:      {prompt_path}")
 
+    return {"today": today, "news_date": news_date, "wsj_date": wsj_date, "news_content": news_content,
+            "wsj_sections": wsj_sections, "market": market, "prompt_path": prompt_path}
+
+
+def main() -> None:
+    force = "--force" in sys.argv[1:]
+    print("블로그 초안 생성 시작" + (" (--force: 날짜 검사·중복 방지 생략)" if force else ""))
+    ctx = prepare(force)
+    if ctx is None:
+        return
+    today = ctx["today"]
+
     # 8. Claude API 호출
     print(f"\n  Claude API 호출 중... (model={MODEL}, max_tokens={MAX_TOKENS})")
-    resp = call_claude(prompt)
+    resp = call_claude(read_text(ctx["prompt_path"]))
 
     # 9. 도구 입력 추출
     post, reason = extract_post(resp)
@@ -492,14 +509,23 @@ def main() -> None:
         print(f"::error title=블로그 생성 실패::응답 처리 실패 — {reason} (원본 응답은 blog-debug 아티팩트)")
         sys.exit(1)
 
+    if not finalize(post, ctx):
+        print("::error title=블로그 생성 실패::편수 규칙에 맞는 글이 없어 저장하지 않았습니다.")
+        sys.exit(1)
+
+
+def finalize(post: dict, ctx: dict) -> bool:
+    """parse_post 결과를 검사·보정해 저장하고 수치를 대조한다. 저장할 글이 없으면 False."""
+    today, news_date, wsj_date = ctx["today"], ctx["news_date"], ctx["wsj_date"]
+    limits = post_limits(news_date is not None, wsj_date is not None)
+
     # 10. 편수 상한 적용 — basis 별 상한을 넘는 글은 버린다
     post["posts"], dropped = enforce_limits(post["posts"], limits)
     for d in dropped:
         print(f"  [보정] 글 제외 — {d}")
     if not post["posts"]:
         print("  [오류] 남은 글이 없습니다. 저장하지 않습니다.")
-        print("::error title=블로그 생성 실패::편수 규칙에 맞는 글이 없어 저장하지 않았습니다.")
-        sys.exit(1)
+        return False
 
     # 11. 저장 — date 는 모델 출력과 무관하게 파일명(오늘, KST)으로 강제
     if post.get("date") != today:
@@ -516,14 +542,16 @@ def main() -> None:
         print(f"    {i}. [{p.get('basis')}] [{p.get('category')}] {p.get('title')} ({len(p.get('body') or ''):,}자)")
     print(f"  산업 후보:          {len(post.get('industry_candidates') or [])}개")
     print(f"  기업 후보:          {len(post.get('company_candidates') or [])}개")
-    print(f"  저장 경로:          {post_path}")
+    print(f"  저장 경로:          {BLOG_DIR}/{today}.json")
 
     # 12. 수치 대조 (API 미호출) — 원문에 없는 금액·퍼센트를 경고만 하고 저장은 유지
-    sources = ([news_content] if news_date else []) + ([format_wsj_sections(wsj_sections)] if wsj_date else [])
-    issues, total = check_post(post, sources, market)
+    sources = ([ctx["news_content"]] if news_date else []) \
+        + ([format_wsj_sections(ctx["wsj_sections"])] if wsj_date else [])
+    issues, total = check_post(post, sources, ctx["market"])
     print(f"\n  수치 대조:          {total}개 중 원문 미확인 {len(issues)}개")
     for i in issues:
         print(f"  [경고] {i['field']}: {i['raw']!r}  … {i['context']} …")
+    return True
 
 
 if __name__ == "__main__":

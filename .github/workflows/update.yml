@@ -40,6 +40,7 @@ jobs:
         run: python scripts/fetch_data.py
 
       - name: AI 브리핑 생성
+        if: false   # API 비용 절감: 에이전트가 scripts/ai_local.py 로 직접 작성 (코드는 보존)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python scripts/generate_comments.py
@@ -74,6 +75,7 @@ jobs:
 
       - name: 블로그 초안 생성
         id: blog
+        if: false   # API 비용 절감: 에이전트가 scripts/ai_local.py 로 직접 작성 (코드는 보존)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python scripts/generate_blog.py

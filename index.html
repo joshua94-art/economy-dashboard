@@ -100,6 +100,7 @@
     }
     .situation-list li::before { content: '•'; position: absolute; left: 2px; color: var(--blue); }
     .situation-watch { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .ai-written-at { margin-top: 10px; font-size: 0.7rem; color: var(--text-sub); }
     .situation-watch-title { font-size: 0.72rem; font-weight: 600; color: var(--text-sub); margin-bottom: 6px; }
     .situation-watch .situation-list li::before { content: '👀'; font-size: 0.7rem; left: -2px; }
     .situation-watch .situation-list li { padding-left: 18px; font-size: 0.8rem; color: var(--text-sub); }
@@ -624,6 +625,7 @@
       <div class="situation-watch-title">앞으로 지켜볼 것</div>
       <ul class="situation-list" id="situation-watch"></ul>
     </div>
+    <div class="ai-written-at" id="ai-written-at" style="display:none"></div>
   </div>
 
   <!-- 거시 지표 -->
@@ -1185,11 +1187,32 @@
     btEl.className = 'briefing-text' + (d.briefing ? '' : ' neutral');
   }
 
+  // AI 글(상황 정리·지표 해석·코멘트·브리핑)은 data/ai_notes.json 에 따로 저장된다(scripts/ai_local.py).
+  // 시세만 갱신되어도 이전 글을 남기고 작성 시각을 표시한다. 시세 파일 안에 글이 있으면(API 방식) 그것을 쓴다.
+  function mergeAiNotes(d, ai) {
+    const el = document.getElementById('ai-written-at');
+    if (d.situation || !ai || !ai.situation) { el.style.display = 'none'; return d; }
+    const stale = ai.market_updated_at !== d.updated_at;
+    el.textContent = `AI 해석 작성: ${ai.written_at}` + (stale ? ` · ${ai.market_updated_at} 시세 기준 (이후 시세가 갱신됨)` : '');
+    el.style.display = '';
+    const { situation, indicator_notes, briefing, section_comments } = ai;
+    return { ...d, situation, indicator_notes, briefing, section_comments };
+  }
+
+  async function loadAiNotes() {
+    try {
+      const res = await fetch(`data/ai_notes.json?t=${Date.now()}`);
+      return res.ok ? await res.json() : null;
+    } catch {
+      return null;   // AI 글이 없어도 시세는 보여 준다
+    }
+  }
+
   async function loadData() {
     try {
-      const res = await fetch(`data/market_data.json?t=${Date.now()}`);
+      const [res, ai] = await Promise.all([fetch(`data/market_data.json?t=${Date.now()}`), loadAiNotes()]);
       if (!res.ok) throw new Error();
-      render(await res.json());
+      render(mergeAiNotes(await res.json(), ai));
     } catch {
       document.getElementById('updated-at').textContent = '데이터 없음 — GitHub Actions 실행 후 표시됩니다';
     }
