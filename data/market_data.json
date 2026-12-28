@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-28 21:24 KST",
+  "updated_at": "2026-12-28 21:33 KST",
   "exchange_rate": {
-    "usd_krw": 1339.9,
-    "change": 3.65,
-    "change_pct": 0.2732
+    "usd_krw": 1339.6899,
+    "change": 3.4399,
+    "change_pct": 0.2574
   },
   "indices": {
     "sp500": {
@@ -49,30 +49,30 @@
   },
   "commodities": {
     "gold": {
-      "price": 3607.6001,
-      "change": -39.0999,
-      "change_pct": -1.0722
+      "price": 3607.8999,
+      "change": -38.8,
+      "change_pct": -1.064
     },
     "silver": {
-      "price": 41.91,
-      "change": -0.514,
-      "change_pct": -1.2116
+      "price": 41.905,
+      "change": -0.519,
+      "change_pct": -1.2234
     },
     "crude_oil": {
-      "price": 80.87,
-      "change": -0.06,
-      "change_pct": -0.0741
+      "price": 81.1,
+      "change": 0.17,
+      "change_pct": 0.2101
     },
     "natural_gas": {
-      "price": 2.912,
-      "change": -0.532,
-      "change_pct": -15.4472
+      "price": 2.907,
+      "change": -0.537,
+      "change_pct": -15.5923
     }
   },
   "vix": {
-    "value": 17.22,
-    "change": 2.4,
-    "change_pct": 16.1943
+    "value": 17.26,
+    "change": 2.44,
+    "change_pct": 16.4642
   },
   "fear_greed": {
     "value": 79,
@@ -100,14 +100,14 @@
       "interpretation": "안정적"
     },
     "kr_rate": {
-      "value": 2.75,
-      "effective_date": "2026-07-16",
-      "interpretation": "한미 금리차 1.50%p, 역전 구간"
+      "value": 3.25,
+      "effective_date": "2026-11-26",
+      "interpretation": "한미 금리차 1.00%p, 역전 구간"
     }
   },
   "market_diagnosis": {
     "phase": "긴축 국면",
-    "summary": "현재는 긴축 국면 구간입니다. 미국 기준금리 4.25%, 한국 기준금리 2.75%로 금리차 1.50%p이며, CPI는 3.73%로 목표(2%) 상회, 인플레 압력 존재 상태입니다."
+    "summary": "현재는 긴축 국면 구간입니다. 미국 기준금리 4.25%, 한국 기준금리 3.25%로 금리차 1.00%p이며, CPI는 3.73%로 목표(2%) 상회, 인플레 압력 존재 상태입니다."
   },
   "briefing": ""
 }
