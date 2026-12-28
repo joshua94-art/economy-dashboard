@@ -34,6 +34,7 @@ Claude Code와 Codex가 함께 지키는 규칙입니다. 프로젝트 구조와
    `python scripts/ai_local.py prepare dashboard` → `build/dashboard_prompt.txt`를 읽고 `build/dashboard.json` 작성 → `python scripts/ai_local.py save dashboard`
 4. 블로그 초안을 씁니다.
    `python scripts/ai_local.py prepare blog` → 출력된 프롬프트 파일을 **끝까지** 읽고 `build/blog.json` 작성 → `python scripts/ai_local.py save blog`
+   - `save blog`는 `블로그/`에 txt 사본도 저장합니다. 로컬 전용이라 커밋하지 않으며, txt를 고쳐도 사이트에는 반영되지 않습니다.
    - "종료"라고 나오면 쓸 자료가 없거나 오늘 글이 이미 있는 것이니 건너뜁니다. `--force`는 사용자가 원할 때만 씁니다.
    - "원문 미확인" 경고가 나온 수치는 원문과 대조해 고치고 다시 저장합니다.
 5. `data/ai_notes.json`과 `data/blog/`만 커밋·푸시합니다. (`chore: AI 글 업데이트 (YYYY-MM-DD)`) `data/`만 푸시하면 워크플로는 다시 돌지 않습니다.

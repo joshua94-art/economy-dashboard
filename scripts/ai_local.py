@@ -13,13 +13,17 @@ AI 글(대시보드 해석, 블로그 초안)을 Claude API 없이 저장하는 
 
     python scripts/ai_local.py prepare blog [--force]   → build/blog_prompt_YYYY-MM-DD.txt
     (에이전트가 읽고 build/blog.json 작성: save_blog_post 도구 입력과 같은 형식)
-    python scripts/ai_local.py save blog                → data/blog/YYYY-MM-DD.json
+    python scripts/ai_local.py save blog                → data/blog/YYYY-MM-DD.json + 블로그/*.txt
+
+    python scripts/ai_local.py export blog              → 아직 txt가 없는 날짜의 글을 블로그/*.txt 로 저장
 
 저장한 뒤 글을 고치려면 build/*.json 을 고치고 save 만 다시 실행한다.
 """
 
+import glob
 import json
 import os
+import re
 import sys
 from datetime import datetime
 
@@ -28,6 +32,7 @@ import generate_comments as comments
 
 BUILD_DIR = "build"
 NOTES_PATH = "data/ai_notes.json"
+TXT_DIR = "블로그"          # 로컬 전용(.gitignore). 사용자가 퇴고할 수 있는 사본
 
 
 def input_path(kind: str) -> str:
@@ -149,6 +154,45 @@ def save_blog() -> None:
                             "market": ctx["market"].get("updated_at")}
     if not blog.finalize(post, ctx):
         sys.exit(1)
+    write_txt(ctx["today"])
+
+
+def txt_files(date: str) -> dict[str, str]:
+    """그 날짜 글의 {txt 경로: 내용}. 예전 단일 글 형식도 받는다."""
+    data = blog.read_json(f"{blog.BLOG_DIR}/{date}.json")
+    out = {}
+    for i, p in enumerate(data.get("posts") or [data], 1):
+        name = re.sub(r'[\\/:*?"<>|\s]+', " ", f"{date}_{i}_{p['category']}_{p['title']}")[:100].rstrip(" .")
+        out[f"{TXT_DIR}/{name}.txt"] = f"{p['title']}\n\n{p['body']}\n"
+    return out
+
+
+def write_txt(date: str) -> None:
+    """txt 저장. 내용이 다른 기존 파일은 사용자가 고친 것일 수 있어 지우지 않고 '이전' 폴더로 옮긴다."""
+    new = txt_files(date)
+    os.makedirs(TXT_DIR, exist_ok=True)
+    for old in glob.glob(f"{TXT_DIR}/{date}_*.txt"):
+        old = old.replace("\\", "/")
+        with open(old, encoding="utf-8-sig", errors="replace") as f:
+            if f.read() == new.get(old):
+                del new[old]
+                continue
+        os.makedirs(f"{TXT_DIR}/이전", exist_ok=True)
+        stamp = datetime.now(blog.KST).strftime("%Y%m%d-%H%M%S-%f")
+        os.rename(old, f"{TXT_DIR}/이전/{stamp}_{os.path.basename(old)}")
+        print(f"  [보관] 내용이 달라 이전 폴더로 옮김: {os.path.basename(old)}")
+    for path, text in new.items():
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"  txt 저장:           {path}")
+
+
+def export_blog() -> None:
+    dates = blog.read_json(f"{blog.BLOG_DIR}/index.json").get("dates", [])
+    todo = [d for d in sorted(dates) if not glob.glob(f"{TXT_DIR}/{d}_*.txt")]
+    for d in todo:
+        write_txt(d)
+    print(f"완료: {len(todo)}일치 저장 (txt가 이미 있는 날짜는 건너뜀)")
 
 
 def main() -> None:
@@ -159,6 +203,7 @@ def main() -> None:
         ("save", "dashboard"): save_dashboard,
         ("prepare", "blog"): lambda: prepare_blog(force),
         ("save", "blog"): save_blog,
+        ("export", "blog"): export_blog,
     }
     run = commands.get(tuple(args))
     if run is None:

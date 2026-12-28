@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title>경제 대시보드</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -547,6 +548,12 @@
     .blog-badge.cat-intl  { color: var(--purple); background: rgba(130,80,223,0.08); border-color: rgba(130,80,223,0.3); }
     .blog-badge.cat-risk  { color: var(--up);     background: rgba(207,34,46,0.07);  border-color: rgba(207,34,46,0.3); }
     .blog-body { white-space: pre-wrap; }
+    .blog-copy-btn {
+      margin-left: auto; font-family: inherit; font-size: 0.74rem; font-weight: 600; white-space: nowrap;
+      padding: 5px 12px; border-radius: 6px; cursor: pointer;
+      color: var(--blue); background: var(--bg-card); border: 1px solid var(--border);
+    }
+    .blog-copy-btn:hover { background: var(--bg-card-hover); }
     .blog-post + .blog-post { margin-top: 26px; padding-top: 6px; border-top: 1px dashed var(--border); }
     .blog-basis {
       font-size: 0.66rem; font-weight: 600; color: var(--text-sub); white-space: nowrap;
@@ -1925,6 +1932,7 @@
           ${a.basis ? `<span class="blog-basis">${esc(a.basis)} 기반</span>` : ''}
           ${cat ? `<span class="blog-badge ${BLOG_CAT_CLASS[cat] || ''}">${esc(cat)}</span>` : ''}
           <h1 class="news-detail-title">${esc(a.title || '')}</h1>
+          <button type="button" class="blog-copy-btn">📋 제목·본문 복사</button>
         </div>
         <div class="news-content blog-body">${esc(a.body || '')}</div>
       </div>`;
@@ -1953,6 +1961,18 @@
       </div>`;
   }
 
+  async function copyBlogPost(btn, a) {
+    const label = '📋 제목·본문 복사';
+    try {
+      await navigator.clipboard.writeText(`${a.title || ''}\n\n${a.body || ''}`);
+      btn.textContent = '✅ 복사됨';
+    } catch {
+      btn.textContent = '복사 실패 — 직접 선택해 주세요';
+    }
+    clearTimeout(btn._timer);
+    btn._timer = setTimeout(() => { btn.textContent = label; }, 2000);
+  }
+
   async function toggleBlogEntry(entry, open) {
     const body = entry.querySelector('.blog-entry-body');
     const arrow = entry.querySelector('.news-card-arrow');
@@ -1965,6 +1985,9 @@
     try {
       const data = await fetchBlogDate(date);
       body.innerHTML = renderBlogPost(data);
+      const posts = blogPosts(data);
+      body.querySelectorAll('.blog-copy-btn').forEach((btn, i) =>
+        btn.addEventListener('click', () => copyBlogPost(btn, posts[i])));
       entry.querySelector('.blog-entry-count').textContent = `글 ${blogPosts(data).length}편`;
       body.dataset.loaded = '1';
     } catch {

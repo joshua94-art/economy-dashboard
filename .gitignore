@@ -9,3 +9,6 @@ env/
 *.json
 !data/**/*.json
 build/
+
+# 블로그 글 txt 사본 (로컬 전용)
+블로그/
