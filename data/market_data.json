@@ -1,81 +1,81 @@
 {
-  "updated_at": "2026-12-28 21:33 KST",
+  "updated_at": "2026-12-30 22:03 KST",
   "exchange_rate": {
-    "usd_krw": 1339.6899,
-    "change": 3.4399,
-    "change_pct": 0.2574
+    "usd_krw": 1332.48,
+    "change": -4.66,
+    "change_pct": -0.3485
   },
   "indices": {
     "sp500": {
-      "value": 7430.9302,
-      "change": 52.4902,
-      "change_pct": 0.7114,
+      "value": 7393.3999,
+      "change": -25.5703,
+      "change_pct": -0.3447,
       "high_52w": 7844.52,
       "high_52w_date": "2026-10-06",
-      "from_high_pct": -5.27
+      "from_high_pct": -5.75
     },
     "nasdaq": {
-      "value": 25187.1504,
-      "change": 158.1895,
-      "change_pct": 0.632,
+      "value": 24936.3301,
+      "change": -154.3008,
+      "change_pct": -0.615,
       "high_52w": 27722.75,
       "high_52w_date": "2026-10-06",
-      "from_high_pct": -9.15
+      "from_high_pct": -10.05
     },
     "dow": {
-      "value": 50539.1484,
-      "change": 432.6875,
-      "change_pct": 0.8635,
+      "value": 50455.9414,
+      "change": -25.9805,
+      "change_pct": -0.0515,
       "high_52w": 54744.3281,
       "high_52w_date": "2026-08-05",
-      "from_high_pct": -7.68
+      "from_high_pct": -7.83
     },
     "kospi": {
-      "value": 5139.0898,
-      "change": -107.3403,
-      "change_pct": -2.046,
+      "value": 5177.7998,
+      "change": -60.6401,
+      "change_pct": -1.1576,
       "high_52w": 9385.5898,
       "high_52w_date": "2026-06-19",
-      "from_high_pct": -45.24
+      "from_high_pct": -44.83
     },
     "kosdaq": {
-      "value": 737.7,
-      "change": 0.47,
-      "change_pct": 0.0638,
+      "value": 779.11,
+      "change": 17.31,
+      "change_pct": 2.2722,
       "high_52w": 1229.42,
       "high_52w_date": "2026-04-27",
-      "from_high_pct": -40.0
+      "from_high_pct": -36.63
     }
   },
   "commodities": {
     "gold": {
-      "price": 3607.8999,
-      "change": -38.8,
-      "change_pct": -1.064
+      "price": 3538.3999,
+      "change": -25.8,
+      "change_pct": -0.7239
     },
     "silver": {
-      "price": 41.905,
-      "change": -0.519,
-      "change_pct": -1.2234
+      "price": 40.975,
+      "change": -0.158,
+      "change_pct": -0.3841
     },
     "crude_oil": {
-      "price": 81.1,
-      "change": 0.17,
-      "change_pct": 0.2101
+      "price": 76.71,
+      "change": -2.22,
+      "change_pct": -2.8126
     },
     "natural_gas": {
-      "price": 2.907,
-      "change": -0.537,
-      "change_pct": -15.5923
+      "price": 2.777,
+      "change": -0.303,
+      "change_pct": -9.8377
     }
   },
   "vix": {
-    "value": 17.26,
-    "change": 2.44,
-    "change_pct": 16.4642
+    "value": 15.54,
+    "change": -0.01,
+    "change_pct": -0.0643
   },
   "fear_greed": {
-    "value": 79,
+    "value": 84,
     "label": "극도의 탐욕"
   },
   "macro_indicators": {
@@ -85,8 +85,8 @@
       "interpretation": "중립 수준"
     },
     "us_10y": {
-      "value": 5.02,
-      "prev": 5.02,
+      "value": 5.04,
+      "prev": 5.04,
       "interpretation": "장기 금리 부담 구간"
     },
     "us_cpi_yoy": {
