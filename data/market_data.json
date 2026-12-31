@@ -1,34 +1,34 @@
 {
-  "updated_at": "2026-12-30 22:03 KST",
+  "updated_at": "2027-01-01 07:42 KST",
   "exchange_rate": {
-    "usd_krw": 1332.48,
-    "change": -4.66,
-    "change_pct": -0.3485
+    "usd_krw": 1330.3,
+    "change": -0.25,
+    "change_pct": -0.0188
   },
   "indices": {
     "sp500": {
-      "value": 7393.3999,
-      "change": -25.5703,
-      "change_pct": -0.3447,
+      "value": 7265.6099,
+      "change": -65.8301,
+      "change_pct": -0.8979,
       "high_52w": 7844.52,
       "high_52w_date": "2026-10-06",
-      "from_high_pct": -5.75
+      "from_high_pct": -7.38
     },
     "nasdaq": {
-      "value": 24936.3301,
-      "change": -154.3008,
-      "change_pct": -0.615,
+      "value": 24493.168,
+      "change": -236.6523,
+      "change_pct": -0.957,
       "high_52w": 27722.75,
       "high_52w_date": "2026-10-06",
-      "from_high_pct": -10.05
+      "from_high_pct": -11.65
     },
     "dow": {
-      "value": 50455.9414,
-      "change": -25.9805,
-      "change_pct": -0.0515,
+      "value": 49520.7812,
+      "change": -441.7305,
+      "change_pct": -0.8841,
       "high_52w": 54744.3281,
       "high_52w_date": "2026-08-05",
-      "from_high_pct": -7.83
+      "from_high_pct": -9.54
     },
     "kospi": {
       "value": 5177.7998,
@@ -49,33 +49,33 @@
   },
   "commodities": {
     "gold": {
-      "price": 3538.3999,
-      "change": -25.8,
-      "change_pct": -0.7239
+      "price": null,
+      "change": null,
+      "change_pct": null
     },
     "silver": {
-      "price": 40.975,
-      "change": -0.158,
-      "change_pct": -0.3841
+      "price": null,
+      "change": null,
+      "change_pct": null
     },
     "crude_oil": {
-      "price": 76.71,
-      "change": -2.22,
-      "change_pct": -2.8126
+      "price": null,
+      "change": null,
+      "change_pct": null
     },
     "natural_gas": {
-      "price": 2.777,
-      "change": -0.303,
-      "change_pct": -9.8377
+      "price": null,
+      "change": null,
+      "change_pct": null
     }
   },
   "vix": {
-    "value": 15.54,
-    "change": -0.01,
-    "change_pct": -0.0643
+    "value": 17.69,
+    "change": 0.87,
+    "change_pct": 5.1724
   },
   "fear_greed": {
-    "value": 84,
+    "value": 78,
     "label": "극도의 탐욕"
   },
   "macro_indicators": {
@@ -85,8 +85,8 @@
       "interpretation": "중립 수준"
     },
     "us_10y": {
-      "value": 5.04,
-      "prev": 5.04,
+      "value": 5.06,
+      "prev": 5.07,
       "interpretation": "장기 금리 부담 구간"
     },
     "us_cpi_yoy": {
