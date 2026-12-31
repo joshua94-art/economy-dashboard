@@ -18,7 +18,8 @@ KR_RATE_PATH = "data/kr_rate.json"
 def get_price_data(ticker_str: str) -> dict | None:
     """yfinance로 현재가 / 전일비 / 등락률 조회"""
     try:
-        hist = yf.Ticker(ticker_str).history(period="5d")
+        # "5d" 는 연휴 무렵 원자재 선물에서 빈 값이 오는 경우가 있다(2027-01-01) → 넉넉히 조회하고 마지막 두 종가만 사용
+        hist = yf.Ticker(ticker_str).history(period="1mo")
         # 한국 종목은 장 시작 전에 당일 행이 종가 NaN 으로 붙어 오는 경우가 있다 → 빈 행 제외
         hist = hist.dropna(subset=["Close"])
         if len(hist) < 2:
