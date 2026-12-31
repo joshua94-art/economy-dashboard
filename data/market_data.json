@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01 07:42 KST",
+  "updated_at": "2027-01-01 07:58 KST",
   "exchange_rate": {
     "usd_krw": 1330.3,
     "change": -0.25,
@@ -49,24 +49,24 @@
   },
   "commodities": {
     "gold": {
-      "price": null,
-      "change": null,
-      "change_pct": null
+      "price": 3588.8999,
+      "change": 55.2998,
+      "change_pct": 1.565
     },
     "silver": {
-      "price": null,
-      "change": null,
-      "change_pct": null
+      "price": 42.54,
+      "change": 2.266,
+      "change_pct": 5.6265
     },
     "crude_oil": {
-      "price": null,
-      "change": null,
-      "change_pct": null
+      "price": 80.64,
+      "change": 4.28,
+      "change_pct": 5.605
     },
     "natural_gas": {
-      "price": null,
-      "change": null,
-      "change_pct": null
+      "price": 2.697,
+      "change": -0.051,
+      "change_pct": -1.8559
     }
   },
   "vix": {
